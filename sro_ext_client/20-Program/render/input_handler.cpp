@@ -189,6 +189,12 @@ namespace ext_client::render {
       }
     }
 
+    if (msg == WM_RBUTTONDOWN || msg == WM_RBUTTONUP || msg == WM_KILLFOCUS) {
+      ext_client::core::event::window_input_context input{
+        msg, static_cast<short>(LOWORD(l_param)), static_cast<short>(HIWORD(l_param)),
+        msg != WM_KILLFOCUS && GetForegroundWindow() == hwnd};
+      TRIGGER_EVENT(EVENT_ON_WINDOW_INPUT, input);
+    }
     lock.unlock();
     return CallWindowProcA(original, hwnd, msg, w_param, l_param);
   }

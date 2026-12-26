@@ -1,0 +1,560 @@
+{
+  "date": "2026-10-12",
+  "binary": "sro_client.exe v234, connected IDA database; executable hash unavailable",
+  "warning": "Pseudocode is evidence, not a callable ABI declaration. Register parameters and types may be wrong.",
+  "functions": [
+    {
+      "addr": "0xCC69B0",
+      "code": "int __thiscall sub_CC69B0(_DWORD *this, int a2, int a3)\n{\n  int v4; // eax\n  unsigned int v6; // ecx\n  unsigned __int16 *v7; // eax\n  int v8; // edi\n  unsigned int v9; // ebx\n  _DWORD *v10; // edi\n  int v11; // ecx\n  int v12; // eax\n  int v13; // eax\n  unsigned int v14; // ecx\n  unsigned __int16 *v15; // eax\n  unsigned __int16 v16; // cx\n  int v17; // ebp\n  int v18; // edi\n  int v19; // eax\n  int v20; // eax\n  unsigned int v21; // ebx\n  unsigned int v22; // ebp\n  int v23; // eax\n  int v24; // eax\n  unsigned int v25; // ecx\n  int *v26; // eax\n  int v27; // ebx\n  unsigned int v28; // ecx\n  _DWORD *v29; // eax\n  _DWORD *v30; // ebp\n  unsigned int v31; // edi\n  int v32; // ebx\n  int v33; // eax\n  float v34; // edx\n  float v35; // eax\n  float *v36; // ecx\n  _DWORD *v37; // edx\n  float v38; // eax\n  void (__stdcall *v39)(int); // edx\n  int v40; // eax\n  unsigned int v41; // ecx\n  int *v42; // eax\n  int v43; // edi\n  _DWORD *v44; // ebp\n  _DWORD *v45; // ebp\n  unsigned int v46; // ebx\n  int v47; // eax\n  int v48; // eax\n  unsigned int v49; // ecx\n  int *v50; // eax\n  int v51; // ecx\n  char *v52; // edi\n  unsigned int v53; // ebx\n  int v54; // eax\n  _DWORD *v55; // esi\n  int j; // ebx\n  unsigned __int16 v57; // ax\n  int v58; // edi\n  int v59; // ecx\n  _DWORD *v60; // ebp\n  _DWORD v62[15]; // [esp-78h] [ebp-BCh] BYREF\n  int v63; // [esp-3Ch] [ebp-80h] BYREF\n  _DWORD v64[10]; // [esp-38h] [ebp-7Ch] BYREF\n  int v65; // [esp-10h] [ebp-54h]\n  int v66; // [esp-Ch] [ebp-50h]\n  int v67; // [esp-8h] [ebp-4Ch]\n  int v68; // [esp-4h] [ebp-48h]\n  _DWORD *v69; // [esp+10h] [ebp-34h]\n  int v70; // [esp+14h] [ebp-30h]\n  int v71; // [esp+18h] [ebp-2Ch]\n  float v72; // [esp+1Ch] [ebp-28h]\n  float v73; // [esp+20h] [ebp-24h]\n  char v74[32]; // [esp+24h] [ebp-20h] BYREF\n  int v75; // [esp+48h] [ebp+4h]\n  int v76; // [esp+48h] [ebp+4h]\n  int v77; // [esp+48h] [ebp+4h]\n  int i; // [esp+48h] [ebp+4h]\n\n  v4 = *(_DWORD *)(a2 + 0x20);\n  v6 = *(_DWORD *)(a2 + 0x24);\n  v69 = this;\n  if ( v4 + 2 > v6 )\n    sub_931BB0(this: a2, a2: v4 - v6 + 2);\n  v7 = *(unsigned __int16 **)(a2 + 0x20);\n  v8 = *v7;\n  v68 = 0;\n  v67 = v8;\n  *(_DWORD *)(a2 + 0x20) = v7 + 1;\n  v71 = v8;\n  sub_CC4270(a1: (int)(this + 5), a2: v67, a3: v68);\n  v9 = 0;\n  v75 = 0;\n  if ( v8 > 0 )\n  {\n    do\n    {\n      sub_931A70(this: a2, a2: v74, a3: 0x1Eu);\n      v10 = (_DWORD *)sub_CEC370(a1: v74, a2: 1);\n      if ( v10 == nullptr && !sub_D8A100(a1: 0x69, a2: (int)\".\\\\RTNavMeshTerrain.cpp\", Format: \"pNMI\") )\n        DebugBreak();\n      v10[0x2C] = this;\n      v11 = *(this + 6);\n      if ( v11 == 0 || v9 >= (*(this + 7) - v11) >> 2 )\n        _invalid_parameter_noinfo();\n      *(_DWORD *)(*(this + 6) + 4 * v9) = v10;\n      v12 = v10[0x2D];\n      if ( *(_DWORD *)(v12 + 0xC) == 3 )\n        sub_D10630(a1: v10[0x2E]);\n      else\n        *(_DWORD *)(v12 + 4) = this;\n      v13 = *(_DWORD *)(a2 + 0x20);\n      v14 = *(_DWORD *)(a2 + 0x24);\n      if ( v13 + 2 > v14 )\n        sub_931BB0(this: a2, a2: v13 - v14 + 2);\n      v15 = *(unsigned __int16 **)(a2 + 0x20);\n      v16 = *v15;\n      *(_DWORD *)(a2 + 0x20) = v15 + 1;\n      if ( v16 != 0 )\n      {\n        v17 = v16;\n        v18 = (int)(v10 + 0x28);\n        LOWORD(v68) = 0;\n        sub_CC4330(a1: v18, a2: v16, a3: 0, a4: v68);\n        v19 = *(_DWORD *)(v18 + 4);\n        if ( v19 == 0 || (*(_DWORD *)(v18 + 8) - v19) / 6 == 0 )\n          _invalid_parameter_noinfo();\n        sub_931A70(this: a2, a2: *(char **)(v18 + 4), a3: 6 * v17);\n      }\n      else\n      {\n        v20 = v10[0x29];\n        if ( v20 == 0 || (v10[0x2A] - v20) / 6 == 0 )\n          goto LABEL_30;\n        v21 = v10[0x2A];\n        if ( v10[0x29] > v21 )\n          _invalid_parameter_noinfo();\n        v22 = v10[0x29];\n        if ( v22 > v10[0x2A] )\n          _invalid_parameter_noinfo();\n        if ( v22 != v21 )\n        {\n          v23 = v10[0x2A];\n          LOBYTE(v70) = 0;\n          v68 = v70;\n          v67 = v75;\n          v66 = v75;\n          v10[0x2A] = sub_CBCFE0(a1: v21, a2: v23, a3: v22);\n        }\n        v9 = v75;\n      }\n      this = v69;\nLABEL_30:\n      v75 = ++v9;\n    }\n    while ( (int)v9 < v71 );\n  }\n  v24 = *(_DWORD *)(a2 + 0x20);\n  v25 = *(_DWORD *)(a2 + 0x24);\n  if ( v24 + 4 > v25 )\n    sub_931BB0(this: a2, a2: v24 - v25 + 4);\n  v26 = *(int **)(a2 + 0x20);\n  v27 = *v26;\n  v28 = *(_DWORD *)(a2 + 0x24);\n  v29 = v26 + 1;\n  v76 = v27;\n  *(_DWORD *)(a2 + 0x20) = v29;\n  if ( (unsigned int)(v29 + 1) > v28 )\n    sub_931BB0(this: a2, a2: (unsigned int)v29 - v28 + 4);\n  *(this + 0x4816) = **(_DWORD **)(a2 + 0x20);\n  *(_DWORD *)(a2 + 0x20) += 4;\n  v72 = COERCE_FLOAT(v62);\n  sub_CC48B0(a1: v62[0], a2: v62[1]);\n  v30 = this + 0x12;\n  sub_CC67D0(\n    a1: v27,\n    a2: v62[0],\n    a3: v62[1],\n    a4: v62[2],\n    a5: v62[3],\n    a6: v62[4],\n    a7: v62[5],\n    a8: v62[6],\n    a9: v62[7],\n    a10: v62[8],\n    a11: v62[9],\n    a12: v62[0xA],\n    a13: v62[0xB],\n    a14: v62[0xC],\n    a15: v62[0xD],\n    a16: v62[0xE],\n    a17: v63,\n    a18: v64[0],\n    a19: v64[1],\n    a20: v64[2],\n    a21: v64[3],\n    a22: v64[4],\n    a23: v64[5],\n    a24: v64[6],\n    a25: v64[7],\n    a26: v64[8],\n    a27: v64[9],\n    a28: v65,\n    a29: v66,\n    a30: v67,\n    a31: v68);\n  v31 = 0;\n  if ( v27 > 0 )\n  {\n    v32 = 0;\n    v72 = 0.0;\n    v73 = 0.0;\n    do\n    {\n      v33 = v30[1];\n      if ( v33 == 0 || v31 >= (v30[2] - v33) / 0x78 )\n        _invalid_parameter_noinfo();\n      v34 = v72;\n      v35 = v73;\n      v36 = (float *)(v32 + v30[1]);\n      v36[7] = 0.0;\n      v36[8] = v34;\n      v37 = v69;\n      v36[9] = v35;\n      v38 = *v36;\n      *((_DWORD *)v36 + 1) = v37;\n      v39 = *(void (__stdcall **)(int))(LODWORD(v38) + 0x2C);\n      v68 = a2;\n      *((_DWORD *)v36 + 2) = v31;\n      v39(a1: v68);\n      ++v31;\n      v32 += 0x78;\n    }\n    while ( (int)v31 < v76 );\n  }\n  v40 = *(_DWORD *)(a2 + 0x20);\n  v41 = *(_DWORD *)(a2 + 0x24);\n  if ( v40 + 4 > v41 )\n    sub_931BB0(this: a2, a2: v40 - v41 + 4);\n  v42 = *(int **)(a2 + 0x20);\n  v43 = *v42;\n  v44 = v69;\n  *(_DWORD *)(a2 + 0x20) = v42 + 1;\n  LOBYTE(v65) = 0;\n  LOBYTE(v66) = 0;\n  v72 = COERCE_FLOAT(&v63);\n  v45 = v44 + 0xD;\n  *(_WORD *)((char *)&v66 + 1) = 0xFFFF;\n  sub_CC4520(\n    a1: v43,\n    a2: &CRTNavEdgeGlobal::`vftable',\n    a3: 0,\n    a4: 0,\n    a5: 0,\n    a6: &NavEdgeGlobal::`vftable',\n    a7: v64[4],\n    a8: v64[5],\n    a9: v64[6],\n    a10: v64[7],\n    a11: v64[8],\n    a12: v64[9],\n    a13: v65,\n    a14: v66,\n    a15: 0xFFFFFFFF,\n    a16: 0xFFFFFFFF);\n  v46 = 0;\n  if ( v43 > 0 )\n  {\n    v70 = 0;\n    do\n    {\n      v47 = v45[1];\n      if ( v47 == 0 || v46 >= (v45[2] - v47) / 0x3C )\n        _invalid_parameter_noinfo();\n      (*(void (__thiscall **)(int, int))(*(_DWORD *)(v70 + v45[1]) + 0x20))(a1: v70 + v45[1], a2);\n      sub_CF25C0(a1: v69);\n      v70 += 0x3C;\n      ++v46;\n    }\n    while ( (int)v46 < v43 );\n  }\n  v48 = *(_DWORD *)(a2 + 0x20);\n  v49 = *(_DWORD *)(a2 + 0x24);\n  if ( v48 + 4 > v49 )\n    sub_931BB0(this: a2, a2: v48 - v49 + 4);\n  v50 = *(int **)(a2 + 0x20);\n  v51 = *v50;\n  v52 = (char *)v69;\n  *(_DWORD *)(a2 + 0x20) = v50 + 1;\n  LOBYTE(v66) = 0;\n  v72 = COERCE_FLOAT(v64);\n  LOBYTE(v67) = 0;\n  v77 = v51;\n  *(_WORD *)((char *)&v67 + 1) = 0xFFFF;\n  sub_CC4400(\n    a1: v51,\n    a2: &CRTNavEdgeInternal::`vftable',\n    a3: 0,\n    a4: 0,\n    a5: 0,\n    a6: &NavEdge::`vftable',\n    a7: v64[5],\n    a8: v64[6],\n    a9: v64[7],\n    a10: v64[8],\n    a11: v64[9],\n    a12: v65,\n    a13: v66,\n    a14: v67,\n    a15: 0xFFFFFFFF);\n  v53 = 0;\n  if ( v77 > 0 )\n  {\n    v70 = 0;\n    do\n    {\n      v54 = *((_DWORD *)v52 + 0xA);\n      if ( v54 == 0 || v53 >= (*((_DWORD *)v52 + 0xB) - v54) / 0x38 )\n        _invalid_parameter_noinfo();\n      (*(void (__thiscall **)(int, int))(*(_DWORD *)(v70 + *((_DWORD *)v52 + 0xA)) + 0x20))(\n        a1: v70 + *((_DWORD *)v52 + 0xA),\n        a2);\n      sub_CF25C0(a1: v69);\n      v70 += 0x38;\n      ++v53;\n    }\n    while ( (int)v53 < v77 );\n    v52 = (char *)v69;\n  }\n  sub_CBFCD0(a1: 1);\n  sub_931A70(this: a2, a2: v52 + 0x58, a3: 0x12000u);\n  sub_931A70(this: a2, a2: v52 + 0x1205C, a3: 0x9304u);\n  sub_931A70(this: a2, a2: v52 + 0x1B360, a3: 0x24u);\n  sub_931A70(this: a2, a2: v52 + 0x1B384, a3: 0x90u);\n  v55 = v52 + 0x5C;\n  for ( i = 0x60; i != 0; --i )\n  {\n    for ( j = 0x60; j != 0; --j )\n    {\n      v57 = *((_WORD *)v55 + 1);\n      *((_WORD *)v55 + 1) = 0;\n      v58 = v57;\n      v59 = *(_DWORD *)(dword_13B7504 + 8);\n      v60 = (_DWORD *)(dword_13B7504 + 8);\n      if ( v59 == 0 || v57 >= (unsigned int)((*(_DWORD *)(dword_13B7504 + 0xC) - v59) >> 5) )\n        _invalid_parameter_noinfo();\n      *v55 |= *(_DWORD *)(0x20 * v58 + *v60 + 0x1C) << 0x10;\n      v55 += 2;\n    }\n  }\n  return 1;\n}",
+      "line_count": 349,
+      "total_lines": 349,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0x931bb0",
+          "name": "sub_931BB0"
+        },
+        {
+          "addr": "0xcc4270",
+          "name": "sub_CC4270"
+        },
+        {
+          "addr": "0x931a70",
+          "name": "sub_931A70"
+        },
+        {
+          "addr": "0xcec370",
+          "name": "sub_CEC370"
+        },
+        {
+          "addr": "0xfbe174",
+          "name": "__imp_DebugBreak"
+        },
+        {
+          "addr": "0xd8a100",
+          "name": "sub_D8A100"
+        },
+        {
+          "addr": "0x105a4d0",
+          "name": "aRtnavmeshterra",
+          "string": ".\\RTNavMeshTerrain.cpp"
+        },
+        {
+          "addr": "0x105a56c",
+          "name": "aPnmi",
+          "string": "pNMI"
+        },
+        {
+          "addr": "0xd27495",
+          "name": "__invalid_parameter_noinfo"
+        },
+        {
+          "addr": "0xd10630",
+          "name": "sub_D10630"
+        },
+        {
+          "addr": "0xcc4330",
+          "name": "sub_CC4330"
+        },
+        {
+          "addr": "0xcbcfe0",
+          "name": "sub_CBCFE0"
+        },
+        {
+          "addr": "0xcc48b0",
+          "name": "sub_CC48B0"
+        },
+        {
+          "addr": "0xcc67d0",
+          "name": "sub_CC67D0"
+        },
+        {
+          "addr": "0xcc4520",
+          "name": "sub_CC4520"
+        },
+        {
+          "addr": "0x105a4a8",
+          "name": "??_7CRTNavEdgeGlobal@@6B@"
+        },
+        {
+          "addr": "0x105a494",
+          "name": "??_7NavEdgeGlobal@@6B@"
+        },
+        {
+          "addr": "0xcf25c0",
+          "name": "sub_CF25C0"
+        },
+        {
+          "addr": "0xcc4400",
+          "name": "sub_CC4400"
+        },
+        {
+          "addr": "0x105a440",
+          "name": "??_7CRTNavEdgeInternal@@6B@"
+        },
+        {
+          "addr": "0x105a42c",
+          "name": "??_7NavEdge@@6B@"
+        },
+        {
+          "addr": "0xcbfcd0",
+          "name": "sub_CBFCD0"
+        },
+        {
+          "addr": "0x13b7504",
+          "name": "dword_13B7504"
+        }
+      ]
+    },
+    {
+      "addr": "0xCDF040",
+      "code": "int __thiscall sub_CDF040(_DWORD **this, int a2, int a3)\n{\n  int *v5; // eax\n  int v6; // esi\n  int v7; // [esp+10h] [ebp-1444h]\n  int v8; // [esp+14h] [ebp-1440h]\n  int v9; // [esp+18h] [ebp-143Ch]\n  void **v10; // [esp+1Ch] [ebp-1438h] BYREF\n  int v11; // [esp+20h] [ebp-1434h]\n  unsigned int v12; // [esp+24h] [ebp-1430h]\n  int v13; // [esp+30h] [ebp-1424h]\n  int *v14; // [esp+3Ch] [ebp-1418h]\n  char *v15; // [esp+40h] [ebp-1414h]\n  char Buffer[1024]; // [esp+1044h] [ebp-410h] BYREF\n  unsigned int v17; // [esp+1450h] [ebp-4h]\n\n  if ( sub_CD9A30(a1: a2) == 0 )\n    return 0;\n  v10 = &CJArchiveFm::`vftable';\n  v11 = 0;\n  v12 = 0xFFFFFFFF;\n  LOWORD(v13) = 0;\n  v15 = Buffer;\n  v14 = nullptr;\n  v17 = 0;\n  sprintf_s(Buffer, BufferCount: 0x400u, Format: \"navmesh\\\\nv_%04x.nvm\", (unsigned __int16)a2);\n  if ( (*(int (__thiscall **)(_DWORD, void ***, char *, unsigned int, _DWORD))(**(this + 0xA) + 0x28))(\n         a1: *(this + 0xA),\n         a2: &v10,\n         a3: Buffer,\n         a4: 0x80000000,\n         a5: 0) == 0 )\n  {\n    v17 = 0xFFFFFFFF;\n    v10 = &CJArchiveFm::`vftable';\n    sub_933390(this: (int)&v10);\n    if ( BYTE1(v13) != 0 && v12 != 0xFFFFFFFF )\n    {\n      sub_933390(this: (int)&v10);\n      (*(void (__thiscall **)(int, unsigned int))(*(_DWORD *)v11 + 0x44))(a1: v11, a2: v12);\n    }\n    return 0;\n  }\n  v5 = v14;\n  if ( v14 + 3 > (int *)v15 )\n  {\n    sub_931BB0(this: (int)&v10, a2: (char *)v14 - v15 + 0xC);\n    v5 = v14;\n  }\n  v7 = *v5;\n  v8 = v5[1];\n  v9 = v5[2];\n  v14 = v5 + 3;\n  v6 = sub_CDDE10();\n  *(_WORD *)(v6 + 8) = a2;\n  if ( sub_CC69B0(a1: &v10, a2: a3) != 0 )\n  {\n    v17 = 0xFFFFFFFF;\n    sub_9342E0(this: &v10);\n    return v6;\n  }\n  else\n  {\n    sub_CCB5E0(a1: v6);\n    v17 = 0xFFFFFFFF;\n    sub_9342E0(this: &v10);\n    return 0;\n  }\n}",
+      "line_count": 69,
+      "total_lines": 69,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xcd9a30",
+          "name": "sub_CD9A30"
+        },
+        {
+          "addr": "0x102d3e4",
+          "name": "??_7CJArchiveFm@@6B@"
+        },
+        {
+          "addr": "0xd1d170",
+          "name": "_sprintf_s"
+        },
+        {
+          "addr": "0x105a6fc",
+          "name": "aNavmeshNv04xNv",
+          "string": "navmesh\\nv_%04x.nvm"
+        },
+        {
+          "addr": "0x933390",
+          "name": "sub_933390"
+        },
+        {
+          "addr": "0x931bb0",
+          "name": "sub_931BB0"
+        },
+        {
+          "addr": "0xcdde10",
+          "name": "sub_CDDE10"
+        },
+        {
+          "addr": "0x9342e0",
+          "name": "sub_9342E0"
+        },
+        {
+          "addr": "0xccb5e0",
+          "name": "sub_CCB5E0"
+        },
+        {
+          "addr": "0xcc69b0",
+          "name": "sub_CC69B0"
+        }
+      ]
+    },
+    {
+      "addr": "0xCEC370",
+      "code": "int __thiscall sub_CEC370(_DWORD *this, _DWORD *a2, int a3)\n{\n  int v5; // ecx\n  int v6; // ecx\n  unsigned int v7; // edi\n  int v8; // edi\n  const CHAR *v9; // ebp\n  const CHAR *v10; // eax\n  int v11; // eax\n  int v12; // esi\n  int v13; // ebp\n  int v14; // edi\n  __int16 *v15; // eax\n  _DWORD *v16; // ebx\n  int v17; // esi\n  int v19; // [esp+14h] [ebp-58h]\n  _DWORD *v20; // [esp+18h] [ebp-54h]\n  char v21[4]; // [esp+1Ch] [ebp-50h] BYREF\n  int v22; // [esp+20h] [ebp-4Ch]\n  _DWORD *v23; // [esp+24h] [ebp-48h] BYREF\n  int v24; // [esp+28h] [ebp-44h]\n  char v25[64]; // [esp+2Ch] [ebp-40h] BYREF\n  bool v26; // [esp+70h] [ebp+4h]\n\n  v5 = *(this + 0x80F);\n  v20 = this;\n  if ( (v5 == 0 || *a2 >= (unsigned int)((*(this + 0x810) - v5) >> 5))\n    && !sub_D8A100(a1: 0x559, a2: (int)\".\\\\MapLoader.cpp\", Format: \"obj.dwID < m_sObjectInfo.size()\") )\n  {\n    DebugBreak();\n  }\n  v6 = *(this + 0x80F);\n  v7 = *a2;\n  if ( v6 == 0 || v7 >= (*(this + 0x810) - v6) >> 5 )\n    _invalid_parameter_noinfo();\n  v8 = *(this + 0x80F) + 0x20 * v7;\n  v19 = v8;\n  v9 = (const CHAR *)(v8 + 4);\n  if ( *(_DWORD *)(v8 + 0x18) < 0x10u )\n    v10 = (const CHAR *)(v8 + 4);\n  else\n    v10 = *(const CHAR **)v9;\n  v26 = v10[*(_DWORD *)(v8 + 0x14) - 1] == 0x66;\n  v11 = sub_CEB460(a1: v8, a2: &v23, a3: v21);\n  v12 = v11;\n  if ( v11 != 0 )\n  {\n    *(_DWORD *)(v11 + 0x10) = v8;\n    v13 = sub_CEB640();\n    *(_DWORD *)(v13 + 0xB4) = v12;\n    qmemcpy((void *)(v13 + 2), a2, 0x1E);\n    sub_956700(this: (float *)(v13 + 0x20), a2: *(float *)((char *)a2 + 0x12));\n    *(_DWORD *)(v13 + 0x50) = a2[1];\n    *(_DWORD *)(v13 + 0x54) = a2[2];\n    *(_DWORD *)(v13 + 0x58) = a2[3];\n    qmemcpy((void *)(v13 + 0x60), (const void *)sub_B62F70(a1: v25), 0x40);\n    if ( v26 )\n    {\n      v14 = *(_DWORD *)(v13 + 0xB4);\n      a3 = *((unsigned __int16 *)a2 + 0xB) | (*((unsigned __int16 *)a2 + 0xE) << 0x10);\n      v15 = (__int16 *)sub_CE2EF0(a1: v19);\n      sub_D09D60(a1: *v15);\n      sub_CE04E0(a1: &v23, a2: &a3);\n      v16 = v23;\n      v22 = v20[0x813];\n      if ( v23 == nullptr || v23 != v20 + 0x812 )\n        _invalid_parameter_noinfo();\n      v17 = v24;\n      if ( v24 == v22 && !sub_D8A100(a1: 0x57F, a2: (int)\".\\\\MapLoader.cpp\", Format: \"it != m_sObjExtInfo.end()\") )\n        DebugBreak();\n      if ( v16 == nullptr )\n        _invalid_parameter_noinfo();\n      if ( v17 == v16[1] )\n        _invalid_parameter_noinfo();\n      *(_DWORD *)(v13 + 0xB8) = sub_D0D410(a1: v17 + 0x2C);\n    }\n    return v13;\n  }\n  else\n  {\n    if ( (_BYTE)a3 != 0 )\n    {\n      if ( *(_DWORD *)(v8 + 0x18) >= 0x10u )\n        v9 = *(const CHAR **)v9;\n      MessageBoxA(hWnd: nullptr, lpText: v9, lpCaption: \"Load Fail(NavMesh Obj)\", uType: 0);\n    }\n    return 0;\n  }\n}",
+      "line_count": 89,
+      "total_lines": 89,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xfbe174",
+          "name": "__imp_DebugBreak"
+        },
+        {
+          "addr": "0xd8a100",
+          "name": "sub_D8A100"
+        },
+        {
+          "addr": "0x105a6e0",
+          "name": "aMaploaderCpp",
+          "string": ".\\MapLoader.cpp"
+        },
+        {
+          "addr": "0x105a8e8",
+          "name": "aObjDwidMSobjec",
+          "string": "obj.dwID < m_sObjectInfo.size()"
+        },
+        {
+          "addr": "0xd27495",
+          "name": "__invalid_parameter_noinfo"
+        },
+        {
+          "addr": "0xceb460",
+          "name": "sub_CEB460"
+        },
+        {
+          "addr": "0xceb640",
+          "name": "sub_CEB640"
+        },
+        {
+          "addr": "0x956700",
+          "name": "sub_956700"
+        },
+        {
+          "addr": "0xb62f70",
+          "name": "sub_B62F70"
+        },
+        {
+          "addr": "0xce2ef0",
+          "name": "sub_CE2EF0"
+        },
+        {
+          "addr": "0xd09d60",
+          "name": "sub_D09D60"
+        },
+        {
+          "addr": "0xce04e0",
+          "name": "sub_CE04E0"
+        },
+        {
+          "addr": "0x105a8cc",
+          "name": "aItMSobjextinfo",
+          "string": "it != m_sObjExtInfo.end()"
+        },
+        {
+          "addr": "0xd0d410",
+          "name": "sub_D0D410"
+        },
+        {
+          "addr": "0xfbe42c",
+          "name": "__imp_MessageBoxA"
+        },
+        {
+          "addr": "0x105a8b4",
+          "name": "aLoadFailNavmes",
+          "string": "Load Fail(NavMesh Obj)"
+        }
+      ]
+    },
+    {
+      "addr": "0xcd7930",
+      "code": "int __thiscall sub_CD7930(int this)\n{\n  int v2; // eax\n  char v4; // [esp+17h] [ebp-11h] BYREF\n  int v5; // [esp+18h] [ebp-10h]\n  int v6; // [esp+24h] [ebp-4h]\n\n  v5 = this;\n  sub_CB92E0((_DWORD *)this);\n  v6 = 0;\n  *(_DWORD *)this = &CRegionManagerBody::`vftable';\n  sub_CD5E20();\n  LOBYTE(v6) = 1;\n  sub_CD5500(a1: &v4, a2: &v4);\n  LOBYTE(v6) = 2;\n  sub_CD55A0(a1: &v4, a2: &v4);\n  LOBYTE(v6) = 3;\n  sub_CD5640(a1: &v4, a2: &v4);\n  *(_DWORD *)(this + 0xAC) = 0;\n  *(_DWORD *)(this + 0xB0) = 0;\n  *(_DWORD *)(this + 0xB4) = 0;\n  LOBYTE(v6) = 5;\n  v2 = sub_CCF2E0(a1: this + 0xB8);\n  *(_DWORD *)(this + 0xBC) = v2;\n  *(_BYTE *)(v2 + 0x41) = 1;\n  *(_DWORD *)(*(_DWORD *)(this + 0xBC) + 4) = *(_DWORD *)(this + 0xBC);\n  **(_DWORD **)(this + 0xBC) = *(_DWORD *)(this + 0xBC);\n  *(_DWORD *)(*(_DWORD *)(this + 0xBC) + 8) = *(_DWORD *)(this + 0xBC);\n  *(_DWORD *)(this + 0xC0) = 0;\n  LOBYTE(v6) = 6;\n  sub_CD5BC0(a1: &v4, a2: &v4);\n  *(float *)(this + 0x134) = 0.0;\n  *(_DWORD *)(this + 0x120) = 0;\n  *(float *)(this + 0x130) = 0.0;\n  *(_DWORD *)(this + 0x124) = 0;\n  *(float *)(this + 0x12C) = 0.0;\n  *(_WORD *)(this + 0x128) = 0;\n  *(float *)(this + 0x14C) = 0.0;\n  *(_DWORD *)(this + 0x138) = 0;\n  *(float *)(this + 0x148) = 0.0;\n  *(_DWORD *)(this + 0x13C) = 0;\n  *(float *)(this + 0x144) = 0.0;\n  *(_WORD *)(this + 0x140) = 0;\n  *(_DWORD *)(this + 0x24) = sub_CC9170;\n  *(_DWORD *)(this + 0x28) = sub_CD52A0;\n  *(_DWORD *)(this + 0x20) = this;\n  *(_DWORD *)(this + 0xD8) = 1;\n  *(_DWORD *)(this + 0x104) = 0;\n  *(_DWORD *)(this + 0x108) = 0;\n  *(_DWORD *)(this + 0xC8) = 0;\n  *(_DWORD *)(this + 0xD0) = 0;\n  *(_DWORD *)(this + 0x158) = 0xFFFF0000;\n  *(_DWORD *)(this + 0x168) = 1;\n  return this;\n}",
+      "line_count": 55,
+      "total_lines": 55,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xcb92e0",
+          "name": "sub_CB92E0"
+        },
+        {
+          "addr": "0x105a5ec",
+          "name": "??_7CRegionManagerBody@@6B@"
+        },
+        {
+          "addr": "0xcd5e20",
+          "name": "sub_CD5E20"
+        },
+        {
+          "addr": "0xcd5500",
+          "name": "sub_CD5500"
+        },
+        {
+          "addr": "0xcd55a0",
+          "name": "sub_CD55A0"
+        },
+        {
+          "addr": "0xcd5640",
+          "name": "sub_CD5640"
+        },
+        {
+          "addr": "0xccf2e0",
+          "name": "sub_CCF2E0"
+        },
+        {
+          "addr": "0xcd5bc0",
+          "name": "sub_CD5BC0"
+        },
+        {
+          "addr": "0xcc9170",
+          "name": "sub_CC9170"
+        },
+        {
+          "addr": "0xcd52a0",
+          "name": "sub_CD52A0"
+        }
+      ]
+    },
+    {
+      "addr": "0xccf6a0",
+      "code": "int __thiscall sub_CCF6A0(_DWORD *this, int a2, int a3)\n{\n  __int16 *v3; // ebx\n  double v4; // st5\n  double v5; // st6\n  double v6; // st6\n  double v7; // st7\n  int result; // eax\n  int v9; // edi\n\n  v3 = (__int16 *)(a2 + 8);\n  *(this + 1) = a3;\n  if ( *(__int16 *)(a2 + 8) >= 0 )\n  {\n    if ( *(float *)(a2 + 0xC) < 0.0 )\n    {\n      v4 = *(float *)(a2 + 0xC);\n      --*(_BYTE *)v3;\n      *(float *)(a2 + 0xC) = v4 + 1920.0;\n    }\n    if ( *(float *)(a2 + 0x14) < 0.0 )\n    {\n      v5 = *(float *)(a2 + 0x14);\n      --*(_BYTE *)(a2 + 9);\n      *(float *)(a2 + 0x14) = v5 + 1920.0;\n    }\n    if ( *(float *)(a2 + 0xC) >= 1920.0 )\n    {\n      v6 = *(float *)(a2 + 0xC);\n      ++*(_BYTE *)v3;\n      *(float *)(a2 + 0xC) = v6 - 1920.0;\n    }\n    if ( *(float *)(a2 + 0x14) >= 1920.0 )\n    {\n      v7 = *(float *)(a2 + 0x14) - 1920.0;\n      ++*(_BYTE *)(a2 + 9);\n      *(float *)(a2 + 0x14) = v7;\n    }\n  }\n  result = sub_CCECF0(a1: v3);\n  v9 = result;\n  if ( result )\n  {\n    (*(void (__thiscall **)(int, int))(*(_DWORD *)result + 0xC))(a1: result, a2);\n    if ( !*(_DWORD *)a2 && *v3 < 0 )\n    {\n      *(float *)(a2 + 0xC) = *(float *)(a2 + 0xC) + 1.0;\n      *(float *)(a2 + 0x14) = *(float *)(a2 + 0x14) + 1.0;\n      (*(void (__thiscall **)(int, int))(*(_DWORD *)v9 + 0xC))(a1: v9, a2);\n      if ( !*(_DWORD *)a2 )\n      {\n        *(float *)(a2 + 0xC) = *(float *)(a2 + 0xC) - 2.0;\n        (*(void (__thiscall **)(int, int))(*(_DWORD *)v9 + 0xC))(a1: v9, a2);\n        if ( !*(_DWORD *)a2 )\n        {\n          *(float *)(a2 + 0x14) = *(float *)(a2 + 0x14) - 2.0;\n          (*(void (__thiscall **)(int, int))(*(_DWORD *)v9 + 0xC))(a1: v9, a2);\n          if ( !*(_DWORD *)a2 )\n          {\n            *(float *)(a2 + 0xC) = *(float *)(a2 + 0xC) - 2.0;\n            (*(void (__thiscall **)(int, int))(*(_DWORD *)v9 + 0xC))(a1: v9, a2);\n          }\n        }\n      }\n    }\n    return *(_DWORD *)a2 != 0;\n  }\n  return result;\n}",
+      "line_count": 69,
+      "total_lines": 69,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xccecf0",
+          "name": "sub_CCECF0"
+        }
+      ]
+    },
+    {
+      "addr": "0xccb1b0",
+      "code": "int __thiscall sub_CCB1B0(int this, int a2, int a3, int *a4, int *a5, _DWORD *a6, int a7)\n{\n  int v7; // ebx\n  int result; // eax\n  __int16 v10; // ax\n  int v11; // ebp\n  __int16 v12; // dx\n  int v13; // edi\n  int v14; // eax\n  int v15; // edx\n  int v16; // edx\n  __int16 v17; // ax\n  float v18; // ecx\n  float v19; // edx\n  float v20; // eax\n  _DWORD *v21; // eax\n  int v22; // ecx\n  int v23; // eax\n  int v24; // ecx\n  float v25; // ecx\n  float v26; // edx\n  float v27; // eax\n  float v28; // ecx\n  float v29; // edx\n  float v30; // eax\n  unsigned __int16 v31; // dx\n  __int16 v32; // ax\n  double v33; // st5\n  float v35; // [esp+18h] [ebp-3Ch]\n  float v36; // [esp+1Ch] [ebp-38h]\n  float v37; // [esp+20h] [ebp-34h]\n  int v38; // [esp+24h] [ebp-30h] BYREF\n  int v39; // [esp+28h] [ebp-2Ch]\n  int v40; // [esp+2Ch] [ebp-28h]\n  float v41; // [esp+30h] [ebp-24h]\n  float v42; // [esp+34h] [ebp-20h]\n  float v43; // [esp+38h] [ebp-1Ch]\n  int v44; // [esp+3Ch] [ebp-18h]\n  int v45; // [esp+40h] [ebp-14h]\n  int v46; // [esp+44h] [ebp-10h]\n  float v47; // [esp+48h] [ebp-Ch]\n  float v48; // [esp+4Ch] [ebp-8h]\n  float v49; // [esp+50h] [ebp-4h]\n  int v50; // [esp+64h] [ebp+10h]\n  float v51; // [esp+6Ch] [ebp+18h]\n  int v52; // [esp+6Ch] [ebp+18h]\n\n  v7 = this;\n  if ( *((_WORD *)a4 + 4) == *((_WORD *)a5 + 4)\n    && *((float *)a5 + 3) == *((float *)a4 + 3)\n    && *((float *)a5 + 4) == *((float *)a4 + 4)\n    && *((float *)a5 + 5) == *((float *)a4 + 5) )\n  {\n    *a5 = *a4;\n    a5[1] = a4[1];\n    a5[2] = a4[2];\n    a5[3] = a4[3];\n    a5[4] = a4[4];\n    a5[5] = a4[5];\n    return 0;\n  }\n  *(_DWORD *)(this + 4) = a7;\n  if ( (*(_BYTE *)(this + 0x154) & 1) != 0 )\n  {\n    *(_DWORD *)(this + 0x138) = 0;\n    *(_DWORD *)(this + 0x13C) = 0;\n    *(_DWORD *)(this + 0x150) = 0;\n  }\n  *(_DWORD *)(this + 0x10C) = 0;\n  if ( a6 != nullptr )\n    *(_DWORD *)(this + 0x110) = *a6;\n  else\n    *(_DWORD *)(this + 0x110) = 0x7FFFFFFF;\n  v10 = *((_WORD *)a4 + 4);\n  v41 = *((float *)a4 + 3);\n  v42 = *((float *)a4 + 4);\n  v11 = a4[1];\n  v43 = *((float *)a4 + 5);\n  v12 = *((_WORD *)a5 + 4);\n  v13 = *a4;\n  v38 = *a4;\n  v39 = v11;\n  LOWORD(v40) = v10;\n  if ( v12 != v10 )\n  {\n    v14 = (unsigned __int8)v12 - *((unsigned __int8 *)a4 + 8);\n    v15 = *((unsigned __int8 *)a5 + 9);\n    *((float *)a5 + 3) = (double)v14 * 1920.0 + *((float *)a5 + 3);\n    *((float *)a5 + 5) = (double)(v15 - *((unsigned __int8 *)a4 + 9)) * 1920.0 + *((float *)a5 + 5);\n    *((_WORD *)a5 + 4) = *((_WORD *)a4 + 4);\n  }\n  if ( *(int *)(this + 0x110) > 0xA )\n  {\n    if ( *((float *)a5 + 3) - *((float *)a4 + 3) > 1920.0 )\n      return 0x10000000;\n    if ( *((float *)a5 + 5) - *((float *)a4 + 5) > 1920.0 )\n      return 0x10000000;\n  }\n  v16 = a5[1];\n  v17 = *((_WORD *)a5 + 4);\n  v44 = *a5;\n  v18 = *((float *)a5 + 3);\n  v45 = v16;\n  v19 = *((float *)a5 + 4);\n  LOWORD(v46) = v17;\n  v20 = *((float *)a5 + 5);\n  v47 = v18;\n  v48 = v19;\n  v49 = v20;\n  v50 = 0;\n  while ( 1 )\n  {\n    v21 = *(_DWORD **)(v13 + 4);\n    v22 = v21[1];\n    ++v50;\n    *a5 = v13;\n    a5[1] = v11;\n    if ( v22 != 0 )\n    {\n      if ( (v40 & 0x8000) == 0 )\n        v22 = *(_DWORD *)(v11 + 0xB0);\n      v23 = (*(int (__stdcall **)(int, int, int *, int *, int))(*(_DWORD *)v22 + 8))(\n              a1: a2,\n              a2: a3,\n              a3: &v38,\n              a4: a5,\n              a5: v7 + 0x10C);\n    }\n    else\n    {\n      v23 = (*(int (__stdcall **)(int, int, int *, int *, int))(*v21 + 8))(\n              a1: a2,\n              a2: a3,\n              a3: &v38,\n              a4: a5,\n              a5: v7 + 0x10C);\n    }\n    v24 = v23;\n    if ( (v23 & 0x10000001) != 0 )\n      break;\n    if ( (v23 & 0x14) == 0 )\n      break;\n    v35 = v47 - v41;\n    v36 = v48 - v42;\n    v37 = v49 - v43;\n    v51 = v36 * v36 + v35 * v35 + v37 * v37;\n    if ( v51 < 25.0 )\n      break;\n    v25 = *((float *)a5 + 3);\n    v26 = *((float *)a5 + 4);\n    v13 = *a5;\n    v11 = a5[1];\n    v40 = a5[2];\n    v27 = *((float *)a5 + 5);\n    v41 = v25;\n    *a5 = v44;\n    v28 = v47;\n    v42 = v26;\n    a5[1] = v45;\n    v29 = v48;\n    v43 = v27;\n    a5[2] = v46;\n    v30 = v49;\n    *((float *)a5 + 3) = v28;\n    *((float *)a5 + 4) = v29;\n    v31 = v40;\n    *((float *)a5 + 5) = v30;\n    v32 = *((_WORD *)a5 + 4);\n    v38 = v13;\n    v39 = v11;\n    if ( v32 != v31 )\n    {\n      v7 = this;\n      v33 = *((float *)a5 + 3);\n      v52 = *((unsigned __int8 *)a5 + 9) - HIBYTE(v31);\n      *((_WORD *)a5 + 4) = v31;\n      *((float *)a5 + 3) = (double)((unsigned __int8)v32 - (unsigned __int8)v31) * 1920.0 + v33;\n      *((float *)a5 + 5) = 1920.0 * (double)v52 + *((float *)a5 + 5);\n    }\n    if ( v50 > 6 )\n      return 0x10000000;\n  }\n  if ( (*(_BYTE *)(v7 + 0x154) & 1) != 0 && *(_DWORD *)(v7 + 0x150) != 0 )\n  {\n    *(_DWORD *)(v7 + 0x120) = *a4;\n    *(_DWORD *)(v7 + 0x124) = a4[1];\n    *(_DWORD *)(v7 + 0x128) = a4[2];\n    *(_DWORD *)(v7 + 0x12C) = a4[3];\n    *(_DWORD *)(v7 + 0x130) = a4[4];\n    *(_DWORD *)(v7 + 0x134) = a4[5];\n    *(_DWORD *)(v7 + 0x138) = *a5;\n    *(_DWORD *)(v7 + 0x13C) = a5[1];\n    *(_DWORD *)(v7 + 0x140) = a5[2];\n    *(_DWORD *)(v7 + 0x144) = a5[3];\n    *(_DWORD *)(v7 + 0x148) = a5[4];\n    *(_DWORD *)(v7 + 0x14C) = a5[5];\n  }\n  if ( (v23 & 0x10000000) == 0 && *((__int16 *)a5 + 4) >= 0 )\n  {\n    if ( *((float *)a5 + 3) < 1920.0\n      && *((float *)a5 + 5) < 1920.0\n      && *((float *)a5 + 3) >= 0.0\n      && *((float *)a5 + 5) >= 0.0 )\n    {\n      result = 0x10000000;\n      if ( *a5 == 0 )\n        return result;\n      return v24;\n    }\n    return 0x10000000;\n  }\n  return v24;\n}",
+      "line_count": 213,
+      "total_lines": 213,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      }
+    },
+    {
+      "addr": "0xcc97b0",
+      "code": "int __stdcall sub_CC97B0(float *a1, float a2, int a3)\n{\n  float v3; // ebp\n  _DWORD *v5; // ebx\n  int v6; // ecx\n  int v7; // esi\n  float *v8; // eax\n  const void *v9; // esi\n  int v10; // esi\n  _DWORD v11[3]; // [esp+18h] [ebp-18h] BYREF\n  float v12[3]; // [esp+24h] [ebp-Ch] BYREF\n\n  v3 = *a1;\n  if ( *(_DWORD *)a1 == 0 )\n    return 0;\n  v5 = *(_DWORD **)(LODWORD(v3) + 4);\n  if ( v5 == nullptr || v5[3] != 2 )\n    return 0;\n  v6 = v5[1];\n  if ( v6 != 0 && *(_DWORD *)(v6 + 0xC) == 3 )\n  {\n    v7 = *((_DWORD *)a1 + 1);\n    v8 = sub_51EEE0(a1: v12, a2: a1 + 3, a3: (float *)(v7 + 0xA8));\n    v9 = (const void *)(v7 + 0x68);\n  }\n  else\n  {\n    v10 = *((_DWORD *)a1 + 1);\n    v8 = sub_51EEE0(a1: v12, a2: a1 + 3, a3: (float *)(v10 + 0x60));\n    v9 = (const void *)(v10 + 0x20);\n  }\n  *(float *)v11 = *v8;\n  *(float *)&v11[1] = v8[1];\n  *(float *)&v11[2] = v8[2];\n  qmemcpy((void *)(a3 + 0x14), v9, 0x40);\n  return (*(int (__thiscall **)(_DWORD *, float, _DWORD *, _DWORD, int))(*v5 + 0x18))(\n           a1: v5,\n           a2: COERCE_FLOAT(LODWORD(v3)),\n           a3: v11,\n           a4: LODWORD(a2),\n           a5: a3);\n}",
+      "line_count": 42,
+      "total_lines": 42,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0x51eee0",
+          "name": "sub_51EEE0"
+        }
+      ]
+    },
+    {
+      "addr": "0xcbd5f0",
+      "code": "_WORD *__thiscall sub_CBD5F0(int this, int a2)\n{\n  int v3; // eax\n  unsigned int v4; // ecx\n  int v5; // eax\n  unsigned int v6; // ecx\n  int v7; // eax\n  unsigned int v8; // ecx\n  int v9; // eax\n  unsigned int v10; // ecx\n  int v11; // eax\n  unsigned int v12; // ecx\n  _WORD *result; // eax\n\n  sub_931A70(this: a2, a2: (char *)(this + 4), a3: 0x10u);\n  v3 = *(_DWORD *)(a2 + 0x20);\n  v4 = *(_DWORD *)(a2 + 0x24);\n  if ( v3 + 1 > v4 )\n    sub_931BB0(this: a2, a2: v3 - v4 + 1);\n  *(_BYTE *)(this + 0x20) = *(_BYTE *)(*(_DWORD *)(a2 + 0x20))++;\n  v5 = *(_DWORD *)(a2 + 0x20);\n  v6 = *(_DWORD *)(a2 + 0x24);\n  if ( v5 + 1 > v6 )\n    sub_931BB0(this: a2, a2: v5 - v6 + 1);\n  *(_BYTE *)(this + 0x21) = *(_BYTE *)(*(_DWORD *)(a2 + 0x20))++;\n  v7 = *(_DWORD *)(a2 + 0x20);\n  v8 = *(_DWORD *)(a2 + 0x24);\n  if ( v7 + 1 > v8 )\n    sub_931BB0(this: a2, a2: v7 - v8 + 1);\n  *(_BYTE *)(this + 0x22) = *(_BYTE *)(*(_DWORD *)(a2 + 0x20))++;\n  v9 = *(_DWORD *)(a2 + 0x20);\n  v10 = *(_DWORD *)(a2 + 0x24);\n  if ( v9 + 2 > v10 )\n    sub_931BB0(this: a2, a2: v9 - v10 + 2);\n  *(_WORD *)(this + 0x24) = **(_WORD **)(a2 + 0x20);\n  *(_DWORD *)(a2 + 0x20) += 2;\n  v11 = *(_DWORD *)(a2 + 0x20);\n  v12 = *(_DWORD *)(a2 + 0x24);\n  if ( v11 + 2 > v12 )\n    sub_931BB0(this: a2, a2: v11 - v12 + 2);\n  result = *(_WORD **)(a2 + 0x20);\n  *(_WORD *)(this + 0x26) = *result;\n  *(_DWORD *)(a2 + 0x20) += 2;\n  return result;\n}",
+      "line_count": 45,
+      "total_lines": 45,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0x931a70",
+          "name": "sub_931A70"
+        },
+        {
+          "addr": "0x931bb0",
+          "name": "sub_931BB0"
+        }
+      ]
+    },
+    {
+      "addr": "0xcbd760",
+      "code": "_WORD *__thiscall sub_CBD760(_WORD *this, int a2)\n{\n  int v3; // eax\n  unsigned int v4; // ecx\n  int v5; // eax\n  unsigned int v6; // ecx\n  _WORD *result; // eax\n\n  sub_CBD5F0((int)this, a2);\n  v3 = *(_DWORD *)(a2 + 0x20);\n  v4 = *(_DWORD *)(a2 + 0x24);\n  if ( v3 + 2 > v4 )\n    sub_931BB0(this: a2, a2: v3 - v4 + 2);\n  *(this + 0x14) = **(_WORD **)(a2 + 0x20);\n  *(_DWORD *)(a2 + 0x20) += 2;\n  v5 = *(_DWORD *)(a2 + 0x20);\n  v6 = *(_DWORD *)(a2 + 0x24);\n  if ( v5 + 2 > v6 )\n    sub_931BB0(this: a2, a2: v5 - v6 + 2);\n  result = *(_WORD **)(a2 + 0x20);\n  *(this + 0x15) = *result;\n  *(_DWORD *)(a2 + 0x20) += 2;\n  return result;\n}",
+      "line_count": 24,
+      "total_lines": 24,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xcbd5f0",
+          "name": "sub_CBD5F0"
+        },
+        {
+          "addr": "0x931bb0",
+          "name": "sub_931BB0"
+        }
+      ]
+    },
+    {
+      "addr": "0xB44F10",
+      "code": "int __thiscall sub_B44F10(unsigned __int16 *this, float a2)\n{\n  int v3; // edx\n  unsigned int v4; // eax\n  unsigned int v5; // ecx\n  _DWORD *v6; // eax\n  int v8; // ebp\n  double v9; // st7\n  int v10; // ecx\n  double v11; // st6\n  int v12; // edi\n  double v13; // st7\n  int v14; // ebx\n  bool v15; // zf\n  float v16; // [esp+Ch] [ebp-38h]\n  float v17; // [esp+10h] [ebp-34h]\n  float v18; // [esp+10h] [ebp-34h]\n  float v19; // [esp+14h] [ebp-30h] BYREF\n  float v20; // [esp+18h] [ebp-2Ch]\n  float v21; // [esp+1Ch] [ebp-28h]\n  float v22; // [esp+20h] [ebp-24h]\n  float v23; // [esp+24h] [ebp-20h]\n  float v24; // [esp+28h] [ebp-1Ch]\n  _DWORD v25[2]; // [esp+2Ch] [ebp-18h] BYREF\n  __int16 v26; // [esp+34h] [ebp-10h]\n  float v27; // [esp+38h] [ebp-Ch]\n  float v28; // [esp+3Ch] [ebp-8h]\n  float v29; // [esp+40h] [ebp-4h]\n  float v30; // [esp+48h] [ebp+4h]\n\n  if ( *((_DWORD *)this + 0x2B) == 0 )\n    return 0;\n  if ( *((_BYTE *)this + 0x94) != 0 )\n  {\n    v3 = *(_DWORD *)this;\n    v4 = *(_DWORD *)(*(_DWORD *)this + 0x3C) - *((_DWORD *)this + 0x26);\n    v5 = *((_DWORD *)this + 0x27);\n    if ( v5 >= v4 )\n    {\n      *((_DWORD *)this + 0x27) = v5 - v4;\n      v16 = sub_B519A0(\n              a1: (unsigned __int16 *)(v3 + 0x7C),\n              a2: (float *)(v3 + 0x80),\n              a3: this + 0x2A,\n              a4: (float *)this + 0x16,\n              a5: &v19);\n      v20 = 0.0;\n      sub_4A4A10(this: &v19);\n      v17 = *((float *)this + 0x2E) * v20 + *((float *)this + 0x2D) * v19 + *((float *)this + 0x2F) * v21;\n      if ( *((float *)this + 0x2C) >= (double)v17 || v16 < 25.0 )\n      {\n        sub_B44580(a1: *((float *)this + 0x19));\n        if ( v16 < 25.0 )\n        {\n          *((_BYTE *)this + 0x94) = 0;\n          *((float *)this + 0x23) = 1.0;\n        }\n      }\n    }\n    else\n    {\n      *((_DWORD *)this + 0x27) = 0x1F4;\n      sub_B44C50(a1: this);\n    }\n    *((_DWORD *)this + 0x26) = *(_DWORD *)(*(_DWORD *)this + 0x3C);\n  }\n  v6 = (_DWORD *)(*(_DWORD *)this + 0x74);\n  if ( *v6 == 0 )\n  {\n    *((_DWORD *)this + 0x2B) = 0;\n    return 0;\n  }\n  v8 = 0;\n  v30 = *((float *)this + 0x23) * a2;\n  if ( *((_BYTE *)this + 0x80) != 1 )\n    goto LABEL_16;\n  v18 = sub_B512F0(a1: (int)v6, a2: (int)(this + 0xA), a3: nullptr);\n  if ( v30 >= (double)v18 )\n  {\n    v8 = 1;\n    v30 = v18;\nLABEL_16:\n    v9 = v30;\n    goto LABEL_18;\n  }\n  v9 = v30;\nLABEL_18:\n  v10 = *(_DWORD *)this;\n  v29 = 0.0;\n  v26 = 0;\n  v28 = 0.0;\n  v25[0] = 0;\n  v27 = 0.0;\n  v25[1] = 0;\n  v11 = *((float *)this + 0x1A) * v9;\n  v26 = *(_WORD *)(v10 + 0x7C);\n  v12 = 0;\n  v19 = v11;\n  v20 = *((float *)this + 0x1B) * v9;\n  v21 = v9 * *((float *)this + 0x1C);\n  v22 = *(float *)(v10 + 0x80) + v19;\n  v23 = *(float *)(v10 + 0x84) + v20;\n  v13 = *(float *)(v10 + 0x88);\n  v27 = v22;\n  v28 = v23;\n  v24 = v13 + v21;\n  v29 = v24;\n  if ( sub_D62650(this: (void (__thiscall ***)(_DWORD))v10, a2: dword_119B66C)\n    || sub_D62650(this: *(void (__thiscall ****)(_DWORD))this, a2: unk_1199218)\n    && sub_B30C20(this: *(int **)this) == dword_1199114 )\n  {\n    v12 = 1;\n  }\n  v14 = (*(int (__thiscall **)(int, int, int, _DWORD *, _DWORD *, _DWORD, _DWORD))(*(_DWORD *)dword_13B7390 + 0x30))(\n          a1: dword_13B7390,\n          a2: v12,\n          a3: 1,\n          a4: (_DWORD *)this + 0x13,\n          a5: v25,\n          a6: 0,\n          a7: *(_DWORD *)this);\n  if ( (v14 & 0x10000000) != 0 )\n  {\n    *((_DWORD *)this + 0x2B) = 0;\n    return 0;\n  }\n  else\n  {\n    (*(void (__thiscall **)(_DWORD, _DWORD *))(**(_DWORD **)this + 0xA0))(a1: *(_DWORD *)this, a2: v25);\n    if ( v8 != 0 )\n    {\n      v15 = *((_DWORD *)this + 0x21) == 0;\n      *((_DWORD *)this + 0x2B) = 0;\n      if ( v15 )\n        *((_BYTE *)this + 0x80) = 0;\n    }\n    if ( (v14 & 1) != 0 )\n      *((_DWORD *)this + 0x2B) = 0;\n    return 1;\n  }\n}",
+      "line_count": 141,
+      "total_lines": 141,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xb519a0",
+          "name": "sub_B519A0"
+        },
+        {
+          "addr": "0x4a4a10",
+          "name": "sub_4A4A10"
+        },
+        {
+          "addr": "0xb44580",
+          "name": "sub_B44580"
+        },
+        {
+          "addr": "0xb44c50",
+          "name": "sub_B44C50"
+        },
+        {
+          "addr": "0xb512f0",
+          "name": "sub_B512F0"
+        },
+        {
+          "addr": "0xd62650",
+          "name": "sub_D62650"
+        },
+        {
+          "addr": "0x119b66c",
+          "name": "dword_119B66C"
+        },
+        {
+          "addr": "0x1199218",
+          "name": "unk_1199218"
+        },
+        {
+          "addr": "0xb30c20",
+          "name": "sub_B30C20"
+        },
+        {
+          "addr": "0x1199114",
+          "name": "dword_1199114"
+        },
+        {
+          "addr": "0x13b7390",
+          "name": "dword_13B7390"
+        }
+      ]
+    },
+    {
+      "addr": "0xB45410",
+      "code": "int __thiscall sub_B45410(_DWORD *this)\n{\n  double v3; // st7\n  int v4; // ebp\n  double v5; // st7\n  bool v6; // zf\n  double v7; // st6\n  int v8; // ebp\n  double v9; // st7\n  void (__thiscall ***v10)(_DWORD); // ecx\n  double v11; // st7\n  int v12; // eax\n  int v13; // edx\n  int v14; // ecx\n  float v15; // edx\n  float v16; // ecx\n  float v17; // edx\n  float v18; // [esp+8h] [ebp-38h]\n  float v19; // [esp+8h] [ebp-38h]\n  float v20; // [esp+Ch] [ebp-34h]\n  float v21; // [esp+10h] [ebp-30h]\n  float v22; // [esp+14h] [ebp-2Ch]\n  float v23; // [esp+18h] [ebp-28h]\n  float v24; // [esp+1Ch] [ebp-24h] BYREF\n  float v25; // [esp+20h] [ebp-20h]\n  float v26; // [esp+24h] [ebp-1Ch]\n  int v27; // [esp+28h] [ebp-18h] BYREF\n  int v28; // [esp+2Ch] [ebp-14h]\n  int v29; // [esp+30h] [ebp-10h]\n  float v30; // [esp+34h] [ebp-Ch]\n  float v31; // [esp+38h] [ebp-8h]\n  float v32; // [esp+3Ch] [ebp-4h]\n\n  if ( *(this + 0x21) == 0 )\n  {\n    if ( (*(_BYTE *)(this + 0x22) & 0x31) != 0 )\n      sub_B451C0();\n    return 0;\n  }\n  sub_B451C0();\n  if ( *(this + 0x13) == 0 )\n  {\nLABEL_22:\n    *(this + 0x21) = 0;\n    *((_BYTE *)this + 0x80) = 0;\n    return 0;\n  }\n  if ( 0.0 == *(float *)(*this + 0x548) )\n  {\n    v18 = *((float *)this + *(this + 4) + 1) * *((float *)this + 0x23);\n    v3 = v18;\n  }\n  else\n  {\n    v3 = *(float *)(*this + 0x548);\n  }\n  v4 = 0;\n  v19 = v3 * flt_13BAE2C;\n  if ( *((_BYTE *)this + 0x80) == 1 )\n  {\n    v20 = sub_B512F0(a1: (int)(this + 0x13), a2: (int)(this + 0xC), a3: &v24);\n    if ( v19 < (double)v20 )\n    {\n      v5 = v19;\n      goto LABEL_14;\n    }\n    v4 = 1;\n    v19 = v20;\n  }\n  v5 = v19;\nLABEL_14:\n  v27 = 0;\n  v28 = 0;\n  if ( v4 != 0 )\n  {\n    v6 = *(this + 0x2B) == 0;\n    *(this + 0x21) = 0;\n    if ( v6 )\n      *((_BYTE *)this + 0x80) = 0;\n  }\n  v7 = *((float *)this + 0x1D) * v5;\n  LOWORD(v29) = *((_WORD *)this + 0x2A);\n  v8 = 0;\n  v21 = v7;\n  v22 = *((float *)this + 0x1E) * v5;\n  v23 = v5 * *((float *)this + 0x1F);\n  v24 = *((float *)this + 0x16) + v21;\n  v9 = *((float *)this + 0x17);\n  v30 = v24;\n  v10 = (void (__thiscall ***)(_DWORD))*this;\n  v25 = v9 + v22;\n  v11 = *((float *)this + 0x18);\n  v31 = v25;\n  v26 = v11 + v23;\n  v32 = v26;\n  if ( sub_D62650(this: v10, a2: dword_119B66C)\n    || sub_D62650(this: (void (__thiscall ***)(_DWORD))*this, a2: unk_1199218)\n    && sub_B30C20(this: (int *)*this) == dword_1199114 )\n  {\n    v8 = 1;\n  }\n  v12 = (*(int (__thiscall **)(int, int, int, _DWORD *, int *, _DWORD, _DWORD))(*(_DWORD *)dword_13B7390 + 0x30))(\n          a1: dword_13B7390,\n          a2: v8,\n          a3: 1,\n          a4: this + 0x13,\n          a5: &v27,\n          a6: 0,\n          a7: *this);\n  if ( (v12 & 0x10000000) != 0 )\n    goto LABEL_22;\n  v13 = v28;\n  *(this + 0x13) = v27;\n  v14 = v29;\n  *(this + 0x14) = v13;\n  v15 = v30;\n  *(this + 0x15) = v14;\n  v16 = v31;\n  *((float *)this + 0x16) = v15;\n  v17 = v32;\n  *((float *)this + 0x17) = v16;\n  *((float *)this + 0x18) = v17;\n  if ( (v12 & 1) != 0 )\n  {\n    *(this + 0x21) = 0;\n    *((_BYTE *)this + 0x80) = 0;\n  }\n  return 1;\n}",
+      "line_count": 129,
+      "total_lines": 129,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xb451c0",
+          "name": "sub_B451C0"
+        },
+        {
+          "addr": "0x13bae2c",
+          "name": "flt_13BAE2C"
+        },
+        {
+          "addr": "0xb512f0",
+          "name": "sub_B512F0"
+        },
+        {
+          "addr": "0xd62650",
+          "name": "sub_D62650"
+        },
+        {
+          "addr": "0x119b66c",
+          "name": "dword_119B66C"
+        },
+        {
+          "addr": "0x1199218",
+          "name": "unk_1199218"
+        },
+        {
+          "addr": "0xb30c20",
+          "name": "sub_B30C20"
+        },
+        {
+          "addr": "0x1199114",
+          "name": "dword_1199114"
+        },
+        {
+          "addr": "0x13b7390",
+          "name": "dword_13B7390"
+        }
+      ]
+    },
+    {
+      "addr": "0xB512F0",
+      "code": "double __cdecl sub_B512F0(int a1, int a2, float *a3)\n{\n  void *v3; // eax\n  double v5; // st7\n  float v6; // [esp+Ch] [ebp-24h]\n  float v7; // [esp+Ch] [ebp-24h]\n  float v8; // [esp+10h] [ebp-20h]\n  float v9; // [esp+14h] [ebp-1Ch]\n  float v10; // [esp+14h] [ebp-1Ch]\n  float v11; // [esp+18h] [ebp-18h]\n  float v12; // [esp+18h] [ebp-18h]\n  float v13; // [esp+1Ch] [ebp-14h]\n  float v14; // [esp+20h] [ebp-10h]\n  float v15; // [esp+20h] [ebp-10h]\n  float v16[3]; // [esp+24h] [ebp-Ch] BYREF\n  float v17; // [esp+3Ch] [ebp+Ch]\n\n  v3 = sub_B523F0();\n  if ( a3 )\n  {\n    (*(void (__thiscall **)(void *, _DWORD, _DWORD, float *))(*(_DWORD *)v3 + 0x1C))(\n      a1: v3,\n      a2: *(unsigned __int16 *)(a1 + 8),\n      a3: *(unsigned __int16 *)(a2 + 8),\n      a4: a3);\n    v7 = *(float *)(a2 + 0xC) - *(float *)(a1 + 0xC);\n    v8 = *(float *)(a2 + 0x10) - *(float *)(a1 + 0x10);\n    v10 = *(float *)(a2 + 0x14) - *(float *)(a1 + 0x14);\n    v12 = v7 - *a3;\n    v13 = v8 - a3[1];\n    v5 = v10 - a3[2];\n    *a3 = v12;\n    v15 = v5;\n    a3[2] = v15;\n    a3[1] = 0.0;\n    v17 = *a3 * *a3 + 0.0 * 0.0 + a3[2] * a3[2];\n  }\n  else\n  {\n    (*(void (__thiscall **)(void *, _DWORD, _DWORD, float *))(*(_DWORD *)v3 + 0x1C))(\n      a1: v3,\n      a2: *(unsigned __int16 *)(a1 + 8),\n      a3: *(unsigned __int16 *)(a2 + 8),\n      a4: v16);\n    v11 = *(float *)(a2 + 0xC) - *(float *)(a1 + 0xC);\n    v14 = *(float *)(a2 + 0x14) - *(float *)(a1 + 0x14);\n    v6 = v11 - v16[0];\n    v9 = v14 - v16[2];\n    v17 = v6 * v6 + 0.0 * 0.0 + v9 * v9;\n  }\n  return (float)sqrt(v17);\n}",
+      "line_count": 52,
+      "total_lines": 52,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xb523f0",
+          "name": "sub_B523F0"
+        }
+      ]
+    },
+    {
+      "addr": "0xB45640",
+      "code": "BOOL __thiscall sub_B45640(int **this, __int16 a2, int *a3)\n{\n  int v4; // ebx\n  bool v5; // zf\n  int **v6; // ebp\n  int v7; // ecx\n  int v8; // edx\n  int v9; // eax\n  int *v10; // ecx\n  int v12; // edx\n  int v13; // eax\n  int v14; // ecx\n  _DWORD v15[2]; // [esp+18h] [ebp-18h] BYREF\n  __int16 v16; // [esp+20h] [ebp-10h]\n  int v17; // [esp+24h] [ebp-Ch]\n  int v18; // [esp+28h] [ebp-8h]\n  int v19; // [esp+2Ch] [ebp-4h]\n\n  v4 = 0;\n  v5 = *(this + 0x13) == nullptr;\n  v6 = this + 0x13;\n  v15[0] = 0;\n  v15[1] = 0;\n  if ( v5 )\n    goto LABEL_8;\n  v7 = *a3;\n  v8 = a3[1];\n  v16 = a2;\n  v9 = a3[2];\n  v17 = v7;\n  v10 = *this;\n  v18 = v8;\n  v19 = v9;\n  if ( sub_D62650(this: (void (__thiscall ***)(_DWORD))v10, a2: dword_119B66C)\n    || sub_D62650(this: (void (__thiscall ***)(_DWORD))*this, a2: unk_1199218)\n    && sub_B30C20(this: *this) == dword_1199114 )\n  {\n    v4 = 1;\n  }\n  if ( ((*(int (__thiscall **)(int, int, int, int **, _DWORD *, _DWORD, int *))(*(_DWORD *)dword_13B7390 + 0x30))(\n          a1: dword_13B7390,\n          a2: v4,\n          a3: 1,\n          a4: v6,\n          a5: v15,\n          a6: 0,\n          a7: *this)\n      & 0x10000001) != 0 )\n  {\nLABEL_8:\n    v12 = *a3;\n    v13 = a3[1];\n    v16 = a2;\n    v14 = a3[2];\n    v17 = v12;\n    v19 = v14;\n    v18 = v13;\n    v15[0] = 0;\n    return sub_B45300((char *)this, a2: (int)v15);\n  }\n  else\n  {\n    sub_B45300((char *)this, a2: (int)v15);\n    return true;\n  }\n}",
+      "line_count": 66,
+      "total_lines": 66,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0xd62650",
+          "name": "sub_D62650"
+        },
+        {
+          "addr": "0x119b66c",
+          "name": "dword_119B66C"
+        },
+        {
+          "addr": "0x1199218",
+          "name": "unk_1199218"
+        },
+        {
+          "addr": "0xb30c20",
+          "name": "sub_B30C20"
+        },
+        {
+          "addr": "0x1199114",
+          "name": "dword_1199114"
+        },
+        {
+          "addr": "0xb45300",
+          "name": "sub_B45300"
+        },
+        {
+          "addr": "0x13b7390",
+          "name": "dword_13B7390"
+        }
+      ]
+    },
+    {
+      "addr": "0xBD32F0",
+      "code": "void __thiscall sub_BD32F0(int this)\n{\n  _DWORD *v2; // edi\n\n  v2 = (_DWORD *)(this + 0x74);\n  if ( *(_DWORD *)(this + 0x74) != 0\n    && (*(unsigned __int8 (__thiscall **)(_DWORD))(*(_DWORD *)*v2 + 8))(a1: *v2) == 0\n    && sub_CB9580(a1: *(_WORD *)(this + 0x7C), a2: this + 0x80, a3: *(float *)(this + 0x104)) != 0 )\n  {\n    (*(void (__stdcall **)(_DWORD *, _DWORD, int))(*(_DWORD *)dword_13B7390 + 0x7C))(a1: v2, a2: 0.3f, a3: this + 0x13C);\n  }\n}",
+      "line_count": 12,
+      "total_lines": 12,
+      "truncated": false,
+      "cursor": {
+        "done": true
+      },
+      "refs": [
+        {
+          "addr": "0x13b7390",
+          "name": "dword_13B7390"
+        },
+        {
+          "addr": "0xcb9580",
+          "name": "sub_CB9580"
+        }
+      ]
+    }
+  ]
+}

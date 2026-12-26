@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/config.hpp"
+#include "render/game_ui_skin.hpp"
 
 #include <cstdarg>
 #include <cstddef>
@@ -26,7 +27,7 @@ namespace ext_client::render::menu {
     auto set_next_item_width(float width) -> void { ImGui::SetNextItemWidth(width); }
 
     auto checkbox(const char *label, bool *value) -> bool {
-      return dirty_widget([&]() { return ImGui::Checkbox(label, value); });
+      return dirty_widget([&]() { return ui_skin::game_checkbox(label, value); });
     }
 
     auto slider_int(const char *label, int *value, int v_min, int v_max) -> bool {
@@ -43,7 +44,7 @@ namespace ext_client::render::menu {
     }
 
     auto input_text(const char *label, char *buf, std::size_t buf_size, ImGuiInputTextFlags flags = 0) -> bool {
-      return dirty_widget([&]() { return ImGui::InputText(label, buf, buf_size, flags); });
+      return dirty_widget([&]() { return ui_skin::game_input_text(label, buf, buf_size, flags); });
     }
 
     auto combo(const char *label, int *current_item, const char *const items[], int item_count,
@@ -85,7 +86,7 @@ namespace ext_client::render::menu {
       return false;
     }
 
-    auto button(const char *label) -> bool { return ImGui::Button(label); }
+    auto button(const char *label) -> bool { return ui_skin::game_button(label); }
 
     auto collapsing_header(const char *label, ImGuiTreeNodeFlags flags = 0) -> bool {
       return ImGui::CollapsingHeader(label, flags);

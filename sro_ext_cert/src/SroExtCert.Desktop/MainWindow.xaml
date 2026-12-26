@@ -1,0 +1,415 @@
+<Window x:Class="SroExtCert.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:visual="clr-namespace:SroExtCert.Desktop.Visualization"
+        xmlns:editing="clr-namespace:SroExtCert.Desktop.Editing"
+        Style="{StaticResource {x:Type Window}}"
+        Title="SRO Cert Manager"
+        Width="1440" Height="940" MinWidth="1100" MinHeight="740"
+        WindowStartupLocation="CenterScreen"
+        Background="#F1F5F9"
+        Closing="WindowClosing">
+ <Window.Resources>
+  <editing:NavIconConverter x:Key="NavIcon"/>
+  <editing:NavCountConverter x:Key="NavCount"/>
+ </Window.Resources>
+ <Grid Background="#F1F5F9">
+  <Grid.ColumnDefinitions>
+   <ColumnDefinition Width="232"/>
+   <ColumnDefinition Width="*"/>
+  </Grid.ColumnDefinitions>
+
+  <!-- Left Operational Sidebar -->
+  <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,1,0">
+   <DockPanel>
+    <!-- Brand Header -->
+    <Border DockPanel.Dock="Top" Padding="18,20,16,16" BorderBrush="#1E293B" BorderThickness="0,0,0,1">
+     <Grid>
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="Auto"/>
+       <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border Width="36" Height="36" CornerRadius="9" Background="#4F46E5" VerticalAlignment="Center" Margin="0,0,12,0">
+       <Path Data="M 8 2 L 14 4.5 L 14 9.5 C 14 12.8 11.4 15.2 8 16.5 C 4.6 15.2 2 12.8 2 9.5 L 2 4.5 Z M 6 9 L 7.5 10.5 L 10.5 7"
+             Stroke="White" StrokeThickness="1.7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+       <TextBlock Text="SRO / CERT" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+       <TextBlock Text="TOPOLOGY &amp; CERT STUDIO" Foreground="#94A3B8" FontSize="9.5" FontWeight="SemiBold" Margin="0,2,0,0"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+
+    <!-- Sidebar Footer Workspace Status -->
+    <Border DockPanel.Dock="Bottom" Margin="12,8,12,14" Padding="12,10" Background="#1E293B" CornerRadius="8" BorderBrush="#334155" BorderThickness="1">
+     <StackPanel>
+      <DockPanel>
+       <TextBlock x:Name="SidebarDraftState" Text="WORKSPACE READY" FontSize="9.5" FontWeight="Bold" Foreground="#94A3B8"/>
+       <Border x:Name="SidebarProtocolPill" DockPanel.Dock="Right" Background="#312E81" CornerRadius="4" Padding="5,1" HorizontalAlignment="Right">
+        <TextBlock x:Name="SidebarProtocolText" Text="ISROR2015" FontSize="9" FontWeight="SemiBold" Foreground="#C7D2FE"/>
+       </Border>
+      </DockPanel>
+      <TextBlock x:Name="SidebarChangeSummary" Text="v2.0 · Local certification store" Foreground="#CBD5E1" FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+    </Border>
+
+    <!-- Categorized Navigation List -->
+    <ListBox x:Name="Navigation" Background="Transparent" BorderThickness="0" Foreground="#CBD5E1" SelectionChanged="Navigate" Margin="10,6,10,4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+     <ListBox.ItemTemplate>
+      <DataTemplate>
+       <StackPanel>
+        <TextBlock Text="{Binding Converter={StaticResource NavIcon}, ConverterParameter=Category}"
+                   Visibility="{Binding Converter={StaticResource NavIcon}, ConverterParameter=CategoryVisibility}"
+                   FontSize="9.5" FontWeight="Bold" Foreground="#64748B" Margin="8,10,0,5"/>
+        <Border x:Name="NavRow" CornerRadius="7" Padding="10,7" Background="Transparent">
+         <Grid>
+          <Grid.ColumnDefinitions>
+           <ColumnDefinition Width="22"/>
+           <ColumnDefinition Width="*"/>
+           <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Path x:Name="NavGlyph" Data="{Binding Converter={StaticResource NavIcon}}"
+                Stroke="#94A3B8" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+          <TextBlock x:Name="NavLabel" Grid.Column="1" Text="{Binding}" FontSize="12.5" FontWeight="Medium" VerticalAlignment="Center"/>
+          <Border x:Name="BadgeBorder" Grid.Column="2" Background="#1E293B" CornerRadius="5" Padding="6,1.5" VerticalAlignment="Center" Margin="6,0,0,0">
+           <TextBlock x:Name="BadgeText" FontSize="10" FontWeight="SemiBold" Foreground="#94A3B8">
+            <TextBlock.Text>
+             <MultiBinding Converter="{StaticResource NavCount}">
+              <Binding/>
+              <Binding ElementName="Navigation" Path="Tag"/>
+             </MultiBinding>
+            </TextBlock.Text>
+           </TextBlock>
+          </Border>
+         </Grid>
+        </Border>
+       </StackPanel>
+       <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True">
+         <Setter TargetName="NavRow" Property="Background" Value="#1E293B"/>
+         <Setter TargetName="NavLabel" Property="Foreground" Value="#F8FAFC"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsSelected}" Value="True">
+         <Setter TargetName="NavRow" Property="Background" Value="#4F46E5"/>
+         <Setter TargetName="NavLabel" Property="Foreground" Value="#FFFFFF"/>
+         <Setter TargetName="NavLabel" Property="FontWeight" Value="SemiBold"/>
+         <Setter TargetName="NavGlyph" Property="Stroke" Value="#FFFFFF"/>
+         <Setter TargetName="BadgeBorder" Property="Background" Value="#3730A3"/>
+         <Setter TargetName="BadgeText" Property="Foreground" Value="#E0E7FF"/>
+        </DataTrigger>
+       </DataTemplate.Triggers>
+      </DataTemplate>
+     </ListBox.ItemTemplate>
+     <ListBox.ItemContainerStyle>
+      <Style TargetType="ListBoxItem">
+       <Setter Property="Padding" Value="0"/>
+       <Setter Property="Margin" Value="0,1"/>
+       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+       <Setter Property="Cursor" Value="Hand"/>
+       <Setter Property="Template">
+        <Setter.Value>
+         <ControlTemplate TargetType="ListBoxItem">
+          <ContentPresenter/>
+         </ControlTemplate>
+        </Setter.Value>
+       </Setter>
+      </Style>
+     </ListBox.ItemContainerStyle>
+    </ListBox>
+   </DockPanel>
+  </Border>
+
+  <!-- Main Workspace Area -->
+  <Grid Grid.Column="1" Margin="20,14,20,12">
+   <Grid.RowDefinitions>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="*"/>
+    <RowDefinition Height="Auto"/>
+   </Grid.RowDefinitions>
+
+   <!-- Unified Top Header & KPI Bar -->
+   <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="10" Padding="16,10" Margin="0,0,0,10">
+    <Grid>
+     <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+      <ColumnDefinition Width="Auto"/>
+     </Grid.ColumnDefinitions>
+
+     <!-- Title & File Path -->
+     <StackPanel VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <TextBlock x:Name="PageTitle" Text="Overview" FontSize="20" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center"/>
+       <Border x:Name="UnsavedPill" Visibility="Collapsed" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="5" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+        <TextBlock x:Name="UnsavedPillText" Text="● Draft modified" FontSize="10.5" FontWeight="SemiBold" Foreground="#B45309"/>
+       </Border>
+      </StackPanel>
+      <TextBlock x:Name="FileLabel" Text="Open a certification configuration to begin." Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" FontSize="11"/>
+     </StackPanel>
+
+     <!-- Quick Topology Summary Pills -->
+     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,16,0">
+      <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="JumpToServers" ToolTip="View and edit Server nodes">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="NodeCount" Text="0" FontWeight="Bold" Foreground="#0F172A" FontSize="12"/>
+        <TextBlock Text=" servers" Foreground="#64748B" FontSize="11.5"/>
+       </StackPanel>
+      </Border>
+      <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="JumpToMachines" ToolTip="View and edit Machines">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="MachineCount" Text="0" FontWeight="Bold" Foreground="#0F172A" FontSize="12"/>
+        <TextBlock Text=" machines" Foreground="#64748B" FontSize="11.5"/>
+       </StackPanel>
+      </Border>
+      <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="9,4" Margin="0,0,6,0" Cursor="Hand" MouseLeftButtonUp="JumpToConnections" ToolTip="View and edit Connections">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="CordCount" Text="0" FontWeight="Bold" Foreground="#0F172A" FontSize="12"/>
+        <TextBlock Text=" cords" Foreground="#64748B" FontSize="11.5"/>
+       </StackPanel>
+      </Border>
+      <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="9,4" Cursor="Hand" MouseLeftButtonUp="JumpToShards" ToolTip="View and edit Shards">
+       <StackPanel Orientation="Horizontal">
+        <TextBlock x:Name="ShardCount" Text="0" FontWeight="Bold" Foreground="#4F46E5" FontSize="12"/>
+        <TextBlock Text=" shards" Foreground="#64748B" FontSize="11.5"/>
+       </StackPanel>
+      </Border>
+     </StackPanel>
+
+     <!-- Workspace File Actions -->
+     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+      <Button x:Name="OpenButton" Content="Open workspace" Click="OpenConfiguration"/>
+      <Button Content="Validate" Click="ValidateConfiguration"/>
+      <Button x:Name="SaveButton" Content="Review &amp; save" Style="{StaticResource Primary}" Click="ReviewSave" Margin="0"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+
+   <!-- Contextual Status Banner (Shown in Editor Views) -->
+   <Border x:Name="StatusBanner" Grid.Row="1" Background="#EEF2FF" BorderBrush="#C7D2FE" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,0,0,10">
+    <DockPanel>
+     <Border Width="7" Height="7" CornerRadius="4" Background="#4F46E5" VerticalAlignment="Center" Margin="0,0,9,0"/>
+     <TextBlock x:Name="StatusText" Text="Choose a configuration file. Your service starts only when you click Start Cert." Foreground="#312E81" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+    </DockPanel>
+   </Border>
+
+   <!-- Main Content Switcher -->
+   <Grid Grid.Row="2">
+    <!-- OVERVIEW DASHBOARD -->
+    <Grid x:Name="OverviewPanel">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+
+     <!-- Compact Service Listener Configuration Bar -->
+     <Expander x:Name="ServiceSettings" IsExpanded="False" Margin="0,0,0,8" Foreground="#334155">
+      <Expander.Header>
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="Listener &amp; Protocol Settings" FontWeight="SemiBold" Foreground="#1E293B" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+        <Border x:Name="ServiceStateBadge" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="5" Padding="8,2" VerticalAlignment="Center">
+         <TextBlock x:Name="ServiceState" Text="Stopped in this window" FontSize="11" FontWeight="SemiBold" Foreground="#475569"/>
+        </Border>
+        <TextBlock x:Name="EndpointSummaryLabel" Text="" Foreground="#64748B" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center"/>
+       </StackPanel>
+      </Expander.Header>
+      <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,6,0,2">
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="220"/>
+         <ColumnDefinition Width="110"/>
+         <ColumnDefinition Width="150"/>
+         <ColumnDefinition Width="*"/>
+         <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,10,0">
+         <TextBlock Text="Listen IPv4 Address" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4"/>
+         <TextBox x:Name="ListenAddress" AutomationProperties.Name="Listen IPv4"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+         <TextBlock Text="Listen Port" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4"/>
+         <TextBox x:Name="ListenPort" AutomationProperties.Name="Listen port"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+         <TextBlock Text="Wire Protocol" FontSize="11" FontWeight="SemiBold" Foreground="#475569" Margin="0,0,0,4"/>
+         <ComboBox x:Name="ProtocolChoice" SelectedIndex="0" SelectionChanged="ProtocolSelectionChanged">
+          <ComboBoxItem Content="ISROR2015"/>
+          <ComboBoxItem Content="VSRO188"/>
+         </ComboBox>
+        </StackPanel>
+        <TextBlock Grid.Column="3" VerticalAlignment="Bottom" Margin="6,0,12,6" Foreground="#64748B" FontSize="11" TextWrapping="Wrap"
+                   Text="Overrides apply to the local Cert listener hosted by this window."/>
+        <Button Grid.Column="4" Content="Validate topology" Click="ValidateConfiguration" VerticalAlignment="Bottom" Margin="0"/>
+       </Grid>
+      </Border>
+     </Expander>
+
+     <!-- Interactive Service Board & Topology View -->
+     <visual:TopologyView x:Name="Visual" Grid.Row="1"/>
+    </Grid>
+
+    <!-- GUIDED RECORD EDITOR -->
+    <Grid x:Name="EditorPanel" Visibility="Collapsed">
+     <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+     </Grid.RowDefinitions>
+
+     <!-- Section Context Strip -->
+     <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+      <DockPanel>
+       <TextBlock x:Name="RecordCountLabel" DockPanel.Dock="Right" Foreground="#4F46E5" FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
+       <TextBlock x:Name="SectionHelp" Foreground="#475569" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+     </Border>
+
+     <!-- Master-Detail Split View -->
+     <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+       <ColumnDefinition Width="360" MinWidth="260"/>
+       <ColumnDefinition Width="14"/>
+       <ColumnDefinition Width="*" MinWidth="360"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Left Master List Card -->
+      <Border Style="{StaticResource Card}" Padding="12">
+       <DockPanel>
+        <!-- Search & Add Bar -->
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+         </Grid.ColumnDefinitions>
+         <Grid>
+          <TextBox x:Name="SearchBox" ToolTip="Filter records by ID, name, module, or address" TextChanged="SearchChanged" AutomationProperties.Name="Search records"/>
+          <TextBlock Text="Filter by name, ID, or role…" Foreground="#94A3B8" Margin="11,0" VerticalAlignment="Center" IsHitTestVisible="False">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers>
+              <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+               <Setter Property="Visibility" Value="Visible"/>
+              </DataTrigger>
+             </Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </Grid>
+         <Button Grid.Column="1" x:Name="AddButton" Content="+ Add" Style="{StaticResource Primary}" Click="AddRecord" Margin="8,0,0,0"/>
+        </Grid>
+
+        <!-- Master List Footer Actions -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="#F1F5F9" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,8,0,0">
+         <DockPanel>
+          <StackPanel Orientation="Horizontal">
+           <Button x:Name="DuplicateButton" Content="Duplicate" Click="DuplicateRecord"/>
+           <Button x:Name="DeleteButton" Content="Remove" Style="{StaticResource DangerButton}" Click="DeleteRecord" Margin="0"/>
+          </StackPanel>
+          <TextBlock x:Name="MasterFooterHint" Text="Select a row to inspect" Foreground="#94A3B8" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+         </DockPanel>
+        </Border>
+
+        <!-- Rich Record Cards List -->
+        <ListBox x:Name="Records" BorderThickness="0" Background="Transparent" SelectionChanged="SelectRecord" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+         <ListBox.ItemTemplate>
+          <DataTemplate>
+           <Grid Margin="0,1">
+            <Grid.ColumnDefinitions>
+             <ColumnDefinition Width="Auto"/>
+             <ColumnDefinition Width="*"/>
+             <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="5" Padding="6,2" VerticalAlignment="Center" Margin="0,0,9,0" MinWidth="34">
+             <TextBlock Text="{Binding Badge}" FontSize="11" FontWeight="Bold" Foreground="#334155" HorizontalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+             <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" Foreground="#0F172A" TextTrimming="CharacterEllipsis"/>
+              <Ellipse Width="6" Height="6" Fill="#D97706" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Modified in draft">
+               <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                 <Setter Property="Visibility" Value="Collapsed"/>
+                 <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsModified}" Value="True">
+                   <Setter Property="Visibility" Value="Visible"/>
+                  </DataTrigger>
+                 </Style.Triggers>
+                </Style>
+               </Ellipse.Style>
+              </Ellipse>
+             </StackPanel>
+             <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+            </StackPanel>
+            <Border Grid.Column="2" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="6,1.5" VerticalAlignment="Center" Margin="6,0,0,0">
+             <TextBlock Text="{Binding CategoryTag}" FontSize="10" FontWeight="SemiBold" Foreground="#475569"/>
+            </Border>
+           </Grid>
+          </DataTemplate>
+         </ListBox.ItemTemplate>
+        </ListBox>
+       </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Background="#E2E8F0" ResizeBehavior="PreviousAndNext" ShowsPreview="True" ToolTip="Drag to resize master list and inspector"/>
+
+      <!-- Right Detail Inspector & Guided Form Card -->
+      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16,12">
+       <DockPanel>
+        <!-- Form Header + Relationships Chips -->
+        <Border DockPanel.Dock="Top" BorderBrush="#F1F5F9" BorderThickness="0,0,0,1" Padding="0,0,0,8" Margin="0,0,0,6">
+         <StackPanel>
+          <DockPanel>
+           <TextBlock x:Name="FormHelp" DockPanel.Dock="Right" Text="Fields and relationship choices appear here." Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0"/>
+           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock x:Name="FormTitle" Text="Select a record" FontSize="17" FontWeight="Bold" Foreground="#0F172A"/>
+            <Border x:Name="FormDirtyBadge" Visibility="Collapsed" Background="#FEF3C7" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="5" Padding="7,1.5" Margin="10,0,0,0" VerticalAlignment="Center">
+             <TextBlock Text="Unapplied form edits" FontSize="10.5" FontWeight="SemiBold" Foreground="#B45309"/>
+            </Border>
+           </StackPanel>
+          </DockPanel>
+          <Border x:Name="RelationshipsCard" Visibility="Collapsed" Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Padding="8,5" Margin="0,6,0,0">
+           <WrapPanel x:Name="RelationshipsPanel" VerticalAlignment="Center"/>
+          </Border>
+         </StackPanel>
+        </Border>
+
+        <!-- Form Sticky Footer Actions -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="#F1F5F9" BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,6,0,0">
+         <StackPanel>
+          <TextBlock x:Name="FormError" Foreground="#BE123C" FontWeight="SemiBold" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4"/>
+          <DockPanel>
+           <StackPanel Orientation="Horizontal">
+            <Button x:Name="ApplyButton" Content="Apply to draft" Style="{StaticResource Primary}" Click="ApplyRecord"/>
+            <Button Content="Reset form" Click="ResetRecord" Margin="0"/>
+           </StackPanel>
+           <TextBlock Text="Cascading ID updates automatically re-link dependent records."
+                      Foreground="#94A3B8" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+         </StackPanel>
+        </Border>
+
+        <!-- 2-Column Form Fields -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+         <editing:FormStackPanel x:Name="FieldPanel"/>
+        </ScrollViewer>
+       </DockPanel>
+      </Border>
+     </Grid>
+    </Grid>
+   </Grid>
+
+   <!-- Collapsible Activity Console Dock -->
+   <Expander Grid.Row="3" Margin="0,8,0,0" Foreground="#475569">
+    <Expander.Header>
+     <StackPanel Orientation="Horizontal">
+      <TextBlock Text="Activity console" FontWeight="SemiBold" FontSize="11.5" Foreground="#334155" Margin="0,0,12,0"/>
+      <TextBlock x:Name="LatestActivityPreview" Text="Ready" FontFamily="Consolas" FontSize="11" Foreground="#64748B" TextTrimming="CharacterEllipsis" MaxWidth="760"/>
+     </StackPanel>
+    </Expander.Header>
+    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="8" Padding="6" Margin="0,6,0,0">
+     <TextBox x:Name="Activity" IsReadOnly="True" AcceptsReturn="True" Height="115" FontFamily="Consolas" FontSize="11" Background="#0F172A" Foreground="#E2E8F0" BorderThickness="0" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
+    </Border>
+   </Expander>
+  </Grid>
+ </Grid>
+</Window>

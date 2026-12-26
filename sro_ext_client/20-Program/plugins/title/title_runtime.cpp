@@ -1,12 +1,14 @@
 #include "pch.hpp"
 #include "plugins/title/title_runtime.hpp"
 #include "plugins/title/title_layout.hpp"
+#include "plugins/title/location_sync.hpp"
 
 #include "core/config.hpp"
 #include "core/event_bus.hpp"
 #include "render/loading_splash_overlay.hpp"
 #include "sdk/game/ccontroler.hpp"
 #include "sdk/net/cclient_config.hpp"
+#include "sdk/net/packet_injection.hpp"
 #include "sdk/process/cps_title.hpp"
 #include "sdk/render/cg_interface.hpp"
 #include "sdk/runtime/gfx_runtime.hpp"
@@ -86,8 +88,7 @@ namespace ext_client::plugins::title {
   cps_title* g_bound_title = nullptr;
 
   bool g_saw_title = false;
-  DWORD g_server_ui_update_time = 0;
-  bool g_server_ui_update_pending = false;
+
 
   void* g_last_hid_channel_list_btn = nullptr;
 
@@ -887,6 +888,10 @@ namespace ext_client::plugins::title {
     g_bound_title = title;
   }
 
+  auto handle_packet(ext_client::core::event::packet_context& ctx) -> void {
+    location_sync::on_packet(ctx);
+  }
+
   auto tick() -> void {
     auto* title = cps_title::current();
     if (!title || !is_title_screen_active(title)) {
@@ -894,7 +899,7 @@ namespace ext_client::plugins::title {
         reset_title_binding();
       }
       g_saw_title = false;
-      g_server_ui_update_pending = false;
+      location_sync::reset();
       return;
     }
     if (ext_client::render::loading_splash_overlay::is_running()) {
@@ -907,19 +912,11 @@ namespace ext_client::plugins::title {
     }
     if (!g_saw_title) {
       g_saw_title = true;
+      location_sync::reset();
       apply_title_ui(title, true);
     }
 
-    if (GetTickCount() >= g_server_ui_update_time) {
-      if (auto client_config = cgwnd::get_client_config()) {
-        using update_server_ui_fn = void(__thiscall*)(cps_title*, const wchar_t*);
-        const auto update_selected_server_ui = ext_client::off::as_fn<update_server_ui_fn>(0x00970160);
-        if (update_selected_server_ui) {
-          update_selected_server_ui(title, client_config->get_selected_server().c_str());
-        }
-        g_server_ui_update_time = GetTickCount() + 5000;
-      }
-    }
+    location_sync::update(title, cfg->title.locate_flag_auto_refresh);
   }
 
   // =========================================================================

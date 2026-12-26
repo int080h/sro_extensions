@@ -7,6 +7,8 @@
 #include "core/hooks/engine_hooks.hpp"
 #include "render/plugin_menu.hpp"
 #include "render/imgui_renderer.hpp"
+#include "render/game_ui_skin.hpp"
+#include "render/texture_cache.hpp"
 #include "render/input_handler.hpp"
 #include "sdk/render/cgfx_video3d.hpp"
 #include "utils/log.hpp"
@@ -70,6 +72,7 @@ namespace ext_client::render {
     if (!g_input.uninstall())
       return false;
     g_imgui.shutdown();
+    clear_texture_cache();
     invalidate_hwnd_cache();
 
     m_imgui_ready = false;
@@ -150,7 +153,8 @@ namespace ext_client::render {
       s_logged_first_end_scene = true;
       log_msg("[render_system] on_end_scene first entry (device=%p)", device);
     }
-    // Tick the core hooks every frame on the render thread
+    // Native plugins must keep ticking even if the ImGui backend cannot initialize.
+    ext_client::core::hooks::core_hooks::tick();
     init_imgui(device);
 
     if (m_imgui_ready) {
@@ -181,24 +185,15 @@ namespace ext_client::render {
     TRIGGER_EVENT(EVENT_ON_MENU_OVERLAY, ctx);
 
     if (m_menu_visible) {
-      ImGui::SetNextWindowSize(ImVec2(800.0f, 500.0f), ImGuiCond_FirstUseEver);
-
-      ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.08f, 0.09f, 0.12f, 0.94f));
-      ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.35f, 0.72f, 0.92f, 0.40f));
-      ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
-      ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-
       bool open = m_menu_visible;
-      if (ImGui::Begin("Antigravity Client Panel", &open, ImGuiWindowFlags_NoCollapse)) {
+      if (ui_skin::begin_game_window("##ExtensionsPanel", "Extensions", &open,
+                                    ImVec2(800,500), ImVec2(480,300), ImVec2(1600,1200))) {
         if (ImGui::BeginTabBar("AntigravityTabs")) {
           draw_plugin_tabs(&ctx);
           ImGui::EndTabBar();
         }
       }
-      ImGui::End();
-
-      ImGui::PopStyleVar(2);
-      ImGui::PopStyleColor(2);
+      ui_skin::end_game_window();
 
       if (!open) {
         set_menu_visible(false);
@@ -214,7 +209,6 @@ namespace ext_client::render {
     core::config::publish_runtime();
     g_imgui.end_frame();
 
-    ext_client::core::hooks::core_hooks::tick();
   }
 
   // =========================================================================
@@ -224,10 +218,13 @@ namespace ext_client::render {
   namespace {
     struct render_event_registrar {
       render_event_registrar() {
-        ADD_EVENT(EVENT_ON_D3D_DEVICE_CREATED, [](d3d_device_created_context &) {});
+        ADD_EVENT(EVENT_ON_D3D_DEVICE_CREATED, [](d3d_device_created_context &) { clear_texture_cache(); });
         ADD_EVENT(EVENT_ON_D3D_END_SCENE,
                   [](d3d_end_scene_context &ctx) { render_system::get().on_end_scene(ctx.device); });
-        ADD_EVENT(EVENT_ON_D3D_PRE_RESET, []() { g_imgui.on_device_lost(); });
+        ADD_EVENT(EVENT_ON_D3D_PRE_RESET, []() {
+          clear_texture_cache();
+          g_imgui.on_device_lost();
+        });
         ADD_EVENT(EVENT_ON_D3D_POST_RESET, []() { g_imgui.on_device_restored(); });
         ADD_EVENT(EVENT_ON_MENU_TOGGLE, []() { render_system::get().toggle_menu(); });
       }

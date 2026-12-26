@@ -1,0 +1,124 @@
+﻿{
+    "schemaVersion":  1,
+    "content":  [
+                    {
+                        "id":  1,
+                        "name":  "Test"
+                    }
+                ],
+    "modules":  [
+                    {
+                        "id":  1,
+                        "name":  "Certification"
+                    },
+                    {
+                        "id":  2,
+                        "name":  "GlobalManager"
+                    },
+                    {
+                        "id":  3,
+                        "name":  "MachineManager"
+                    },
+                    {
+                        "id":  4,
+                        "name":  "FarmManager"
+                    },
+                    {
+                        "id":  5,
+                        "name":  "SR_ShardManager"
+                    }
+                ],
+    "divisions":  [
+                      {
+                          "id":  1,
+                          "name":  "Test",
+                          "dbConfig":  null
+                      }
+                  ],
+    "farms":  [
+                  {
+                      "id":  1,
+                      "divisionId":  1,
+                      "name":  "Test",
+                      "dbConfig":  null
+                  }
+              ],
+    "farmContent":  [
+                        {
+                            "id":  1,
+                            "farmId":  1,
+                            "contentId":  1
+                        }
+                    ],
+    "shards":  [
+                   {
+                       "id":  1,
+                       "farmId":  1,
+                       "contentId":  1,
+                       "name":  "Test",
+                       "dbConfig":  null,
+                       "logDbConfig":  null,
+                       "maxUser":  100
+                   }
+               ],
+    "serverMachines":  [
+                           {
+                               "id":  1,
+                               "divisionId":  1,
+                               "name":  "Test",
+                               "publicIp":  "127.0.0.1",
+                               "privateIp":  "127.0.0.1"
+                           }
+                       ],
+    "serverBodies":  [
+                         {
+                             "id":  1,
+                             "machineId":  1,
+                             "moduleId":  1,
+                             "listenerPort":  32000
+                         },
+                         {
+                             "id":  2,
+                             "machineId":  1,
+                             "moduleId":  2,
+                             "divisionId":  1,
+                             "certifierId":  1,
+                             "listenerPort":  15880
+                         },
+                         {
+                             "id":  3,
+                             "machineId":  1,
+                             "moduleId":  3,
+                             "divisionId":  1,
+                             "certifierId":  2,
+                             "listenerPort":  32002
+                         },
+                         {
+                             "id":  4,
+                             "machineId":  1,
+                             "moduleId":  4,
+                             "divisionId":  1,
+                             "farmId":  1,
+                             "certifierId":  2,
+                             "listenerPort":  15882
+                         },
+                         {
+                             "id":  5,
+                             "machineId":  1,
+                             "moduleId":  5,
+                             "divisionId":  1,
+                             "farmId":  1,
+                             "shardId":  1,
+                             "certifierId":  4,
+                             "listenerPort":  15883
+                         }
+                     ],
+    "serverCords":  [
+                        {
+                            "id":  1,
+                            "outletId":  2,
+                            "inletId":  1,
+                            "bindType":  1
+                        }
+                    ]
+}

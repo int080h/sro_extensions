@@ -1,5 +1,6 @@
 #pragma once
 
+#include "render/texture_cache.hpp"
 #include "sdk/game/cref_obj_item.hpp"
 #include "sdk/game/cso_item.hpp"
 #include "sdk/game/c_skill_manager.hpp"
@@ -13,11 +14,8 @@
 
 namespace ext_client::render {
 
-  // Texture loading and caching via native game engine (sub_4E59C0)
-  auto get_texture(const std::string& ddj_path) -> IDirect3DTexture9*;
   auto get_sox_edge_texture() -> IDirect3DTexture9*;
   auto get_nasrun_edge_texture() -> IDirect3DTexture9*;
-  auto clear_texture_cache() -> void;
 
   // Animation frame and spritesheet UV calculations (sub_760AC0 / sub_7415A0)
   // SoX: 256x128 texture, 32 frames (8x4 grid, 32x32 cells, 40ms/frame)

@@ -4,6 +4,7 @@
 #include "sdk/game/c_skill_manager.hpp"
 #include "sdk/ui/cui_string_manager.hpp"
 #include "utils/string.hpp"
+#include "utils/offsets.hpp"
 #include "utils/msvc9_stl.hpp"
 
 #include <cstdio>
@@ -742,3 +743,12 @@ namespace ext_client::sdk::ui {
   }
 
 } // namespace ext_client::sdk::ui
+
+// 741940 is a single aligned dword assignment; preserve the complete value
+// when restoring a search override, rather than truncating it to a byte.
+auto cif_slot_with_help::ghost_effect() const -> std::uint32_t {
+  return ext_client::off::field_at<std::uint32_t>(this, 0x6E4);
+}
+auto cif_slot_with_help::set_ghost_effect(std::uint32_t value) -> void {
+  ext_client::off::field_at<std::uint32_t>(this, 0x6E4) = value;
+}

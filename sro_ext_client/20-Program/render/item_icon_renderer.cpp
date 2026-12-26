@@ -1,88 +1,18 @@
 #include "pch.hpp"
+#include "render/tooltip_style.hpp"
 #include "render/item_icon_renderer.hpp"
 #include "render/item_tooltip_renderer.hpp"
 #include "sdk/game/cic_player.hpp"
-#include "utils/msvc9_stl.hpp"
 #include "utils/memory.hpp"
 
 #include <d3d9.h>
 #include <imgui.h>
-#include <mutex>
-#include <unordered_map>
 #include <string>
 #include <algorithm>
 #include <cstdio>
 #include <windows.h>
 
 namespace ext_client::render {
-
-  namespace {
-
-    // Native Silkroad texture loader: sub_4E59C0 (takes const std::string* path, returns IDirect3DTexture9*)
-    using pfn_load_texture = auto (__cdecl*)(const void* path_str) -> IDirect3DTexture9*;
-    inline constexpr std::uintptr_t k_fn_load_texture = 0x004E59C0;
-
-    auto call_engine_load_texture(const void* msvc_str_storage) -> IDirect3DTexture9* {
-      if (!msvc_str_storage || !ext_client::utils::memory::is_valid_ptr(msvc_str_storage)) {
-        return nullptr;
-      }
-      const auto pfn = reinterpret_cast<pfn_load_texture>(k_fn_load_texture);
-      return pfn(msvc_str_storage);
-    }
-
-    auto is_valid_d3d_texture(IDirect3DTexture9* tex) -> bool {
-      if (!tex || !ext_client::utils::memory::is_valid_ptr(tex)) return false;
-      void* vtable = *reinterpret_cast<void**>(tex);
-      if (!vtable || !ext_client::utils::memory::is_valid_ptr(vtable)) return false;
-
-      IDirect3DTexture9* verified = nullptr;
-      if (SUCCEEDED(tex->QueryInterface(__uuidof(IDirect3DTexture9), reinterpret_cast<void**>(&verified)))) {
-        if (verified) {
-          verified->Release(); // QueryInterface increments refcount
-          return true;
-        }
-      }
-      return false;
-    }
-
-    auto normalize_texture_path(std::string path) -> std::string {
-      for (char& c : path) {
-        if (c == '/') c = '\\';
-        else c = static_cast<char>(::tolower(static_cast<unsigned char>(c)));
-      }
-      return path;
-    }
-
-    std::unordered_map<std::string, IDirect3DTexture9*> s_texture_cache;
-    std::mutex s_cache_mutex;
-
-  } // namespace
-
-  auto get_texture(const std::string& ddj_path) -> IDirect3DTexture9* {
-    if (ddj_path.empty() || ddj_path == "icon\\xxx" || ddj_path == "xxx") {
-      return nullptr;
-    }
-
-    const auto norm = normalize_texture_path(ddj_path);
-
-    std::lock_guard lock(s_cache_mutex);
-    const auto it = s_texture_cache.find(norm);
-    if (it != s_texture_cache.end()) {
-      return it->second;
-    }
-
-    // Allocate MSVC9 std::string through the game's allocator
-    ext_client::msvc9::string msvc_str(norm.c_str());
-    auto* tex = call_engine_load_texture(msvc_str.raw());
-    if (tex && is_valid_d3d_texture(tex)) {
-      s_texture_cache[norm] = tex;
-      return tex;
-    }
-
-    // Cache null result to prevent repetitive failing lookups
-    s_texture_cache[norm] = nullptr;
-    return nullptr;
-  }
 
   auto get_sox_edge_texture() -> IDirect3DTexture9* {
     return get_texture("icon\\item\\etc\\icon_edge_rare.ddj");
@@ -91,13 +21,6 @@ namespace ext_client::render {
   auto get_nasrun_edge_texture() -> IDirect3DTexture9* {
     return get_texture("icon\\item\\etc\\icon_edge_nasrun.ddj");
   }
-
-  auto clear_texture_cache() -> void {
-    std::lock_guard lock(s_cache_mutex);
-    s_texture_cache.clear();
-  }
-
-#pragma comment(lib, "d3d9.lib")
 
   // ---------------------------------------------------------------------------
   // Rendering Helpers
@@ -225,14 +148,21 @@ namespace ext_client::render {
   }
 
   auto render_skill_tooltip(const ::c_skill_manager::s_skill_details& skill) -> void {
-    ImGui::BeginTooltip();
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 10.0f));
-    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.24f, 0.32f, 0.48f, 0.90f));
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, ImVec4(0.06f, 0.08f, 0.14f, 0.96f));
+    begin_detail_tooltip();
 
-    const float wrap_width = 320.0f;
+    const float wrap_width = std::min(350.0f, ImGui::GetIO().DisplaySize.x - 48.0f);
     ImGui::PushTextWrapPos(ImGui::GetCursorPos().x + wrap_width);
 
+    bool has_header_icon = false;
+    if (!skill.icon_path.empty()) {
+      if (auto* icon = get_texture(skill.icon_path)) {
+        has_header_icon = true;
+        ImGui::Image(icon, ImVec2(32,32));
+        ImGui::SameLine(0, 10);
+      }
+    }
+    ImGui::BeginGroup();
+    if (has_header_icon) ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8);
     // 1. Skill Title & Level
     if (skill.level > 0) {
       ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, 1.0f), "%s Lv %u", skill.name.c_str(), skill.level);
@@ -240,6 +170,8 @@ namespace ext_client::render {
       ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, 1.0f), "%s", skill.name.c_str());
     }
 
+    ImGui::EndGroup();
+    ImGui::Separator();
     ImGui::Spacing();
 
     // 2. Active / Passive type
@@ -374,19 +306,12 @@ namespace ext_client::render {
       }
     } else if (skill.is_max_level) {
       ImGui::Spacing();
-      ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.50f, 1.0f), "[Max Level Reached]");
+      ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.50f, 1.0f), "Maximum level reached");
     }
 
     ImGui::PopTextWrapPos();
 
-    // Dev footer
-    ImGui::Spacing();
-    ImGui::Separator();
-    ImGui::TextDisabled("Skill ID: %u | %s", skill.id, skill.code_name.c_str());
-
-    ImGui::PopStyleColor(2);
-    ImGui::PopStyleVar();
-    ImGui::EndTooltip();
+    end_detail_tooltip();
   }
 
   auto render_empty_skill_slot(const ImVec2& size) -> void {

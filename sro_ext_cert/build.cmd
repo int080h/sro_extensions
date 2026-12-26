@@ -1,0 +1,11 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\build.ps1" -Check -Publish %*
+if errorlevel 1 (
+    echo.
+    echo Build failed.
+)
+echo.
+pause
+

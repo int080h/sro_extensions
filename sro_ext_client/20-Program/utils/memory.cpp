@@ -15,7 +15,8 @@ namespace ext_client::utils::memory {
     }
     return info.State == MEM_COMMIT &&
            !(info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) &&
-           (info.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE)) != 0;
+           (info.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY |
+                            PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)) != 0;
   }
 
   auto is_code_ptr(const void* ptr) noexcept -> bool {
@@ -27,7 +28,7 @@ namespace ext_client::utils::memory {
     if (!VirtualQuery(ptr, &info, sizeof(info))) {
       return false;
     }
-    return info.Type != 0 &&
+    return info.State == MEM_COMMIT &&
            !(info.Protect & (PAGE_GUARD | PAGE_NOACCESS)) &&
            (info.Protect & protect_flags) != 0;
   }

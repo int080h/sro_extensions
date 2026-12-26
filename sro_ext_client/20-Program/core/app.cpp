@@ -9,6 +9,7 @@
 #include "render/loading_splash_overlay.hpp"
 #include "utils/hooks.hpp"
 #include "utils/log.hpp"
+#include "utils/exception_diagnostics.hpp"
 #include "utils/process.hpp"
 
 #include <chrono>
@@ -19,27 +20,7 @@ using ext_client::utils::log_msg;
 namespace {
 
   LONG WINAPI core_vectored_exception_handler(PEXCEPTION_POINTERS ep) {
-    if (!ep || !ep->ExceptionRecord) {
-      return EXCEPTION_CONTINUE_SEARCH;
-    }
-    const DWORD code = ep->ExceptionRecord->ExceptionCode;
-    if (code == 0xE06D7363 || code == 0x406D1388 || code == 0x40010006 || code == 0x4001000A) {
-      return EXCEPTION_CONTINUE_SEARCH;
-    }
-    if (code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_ILLEGAL_INSTRUCTION ||
-        code == EXCEPTION_INT_DIVIDE_BY_ZERO || code == EXCEPTION_STACK_OVERFLOW ||
-        code == EXCEPTION_PRIV_INSTRUCTION || code == 0xC00000FD) {
-      const void *addr = ep->ExceptionRecord->ExceptionAddress;
-      log_msg("[vectored_exception] FAULT: Code=0x%08X at Address=%p TID=%u", code, addr, GetCurrentThreadId());
-      if (ep->ContextRecord) {
-        log_msg("[vectored_exception] EIP=%08X EBP=%08X ESP=%08X",
-                ep->ContextRecord->Eip, ep->ContextRecord->Ebp, ep->ContextRecord->Esp);
-        log_msg("[vectored_exception] EAX=%08X EBX=%08X ECX=%08X EDX=%08X ESI=%08X EDI=%08X",
-                ep->ContextRecord->Eax, ep->ContextRecord->Ebx, ep->ContextRecord->Ecx,
-                ep->ContextRecord->Edx, ep->ContextRecord->Esi, ep->ContextRecord->Edi);
-      }
-      ext_client::utils::log_flush();
-    }
+    ext_client::utils::exception_diagnostics::report(ep);
     return EXCEPTION_CONTINUE_SEARCH;
   }
 
@@ -70,6 +51,11 @@ namespace ext_client::core {
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
 
     ext_client::utils::log_init();
+    ext_client::utils::exception_diagnostics::initialize(module);
+    if (ext_client::utils::exception_diagnostics::output != INVALID_HANDLE_VALUE)
+      log_msg("[core_main] first-chance fault details: ext_client.exceptions.log");
+    else
+      log_msg("[core_main] warning: exception diagnostics file could not be opened");
 
     PVOID veh_handle = nullptr;
     remove_veh_fn pfn_remove_veh = nullptr;
@@ -81,12 +67,21 @@ namespace ext_client::core {
         veh_handle = pfn_add_veh(1, &core_vectored_exception_handler);
       }
     }
+    const auto close_diagnostics = [&] {
+      if (veh_handle && pfn_remove_veh) {
+        pfn_remove_veh(veh_handle);
+        veh_handle = nullptr;
+      }
+      ext_client::utils::exception_diagnostics::shutdown();
+    };
 
     log_msg("[core_main] client core thread started");
 
     if (!ext_client::utils::hook_lib_init()) {
       log_msg("[core_main] critical error: hook library initialization failed");
       m_is_running.store(false, std::memory_order_release);
+      close_diagnostics();
+      ext_client::utils::log_shutdown();
       return;
     }
     log_msg("[core_main] hook library initialized successfully");
@@ -97,7 +92,8 @@ namespace ext_client::core {
     ext_client::core::config::publish_runtime();
 
     if (!ext_client::core::hooks::engine_hooks::install_all()) {
-      log_msg("[core_main] warning: some hooks failed to install");
+      log_msg("[core_main] core hooks failed to install; shutting down the partial installation");
+      request_unload();
     } else {
       log_msg("[core_main] all core hooks installed successfully");
     }
@@ -127,10 +123,7 @@ namespace ext_client::core {
 
     m_is_running.store(false, std::memory_order_release);
 
-    if (veh_handle && pfn_remove_veh) {
-      pfn_remove_veh(veh_handle);
-      veh_handle = nullptr;
-    }
+    close_diagnostics();
     if (m_exit_requested.load(std::memory_order_acquire))
       TerminateProcess(GetCurrentProcess(), m_exit_code.load());
     if (m_shutdown_complete)

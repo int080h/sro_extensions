@@ -10,7 +10,7 @@
 // UI hierarchy:
 //   CGWnd_GetManager()     -> dword_13BAEE0 (global widget registry)
 //   CGInterface+0x374      -> CResIDManager (sub_9CF790 lookup)
-//   CGInterface+0x3BC      -> cached target floater (sub_85D600)
+//   CGInterface+0x3B8/+0x3BC -> floating gauges, NOT CIFTargetWindow roots
 //   CGInterface child 0x10 -> CIFTargetWindow root (sub_868030 -> sub_7E6B60)
 //   root+0x388             -> CIFTargetWindowSpecialMob (sub_7E8EB0 draws here)
 //
@@ -18,11 +18,13 @@
 //   +0x000  CGWnd base (vtable @ 0x10053AC)
 //   +0x084  CTextBoard base (vtable @ 0x1005364)
 //   +0x1C4  CResIDManager
-//   +0x374  target entity slot (std::uint32_t)
-//   +0x378  name label  (cif_static*)
-//   +0x37C  HP gauge    (cif_gauge*)
-//   +0x380  rank label  (cif_static*)
-//   +0x388  special mob window (cif_target_window*)
+//   +0x374  target reference ID
+//   +0x378  target entity ID
+//   +0x37C  CommonEnemy child (CIFWnd*, ID 4)
+//   +0x380/+0x384 Player/JobPlayer children (no native HP gauge)
+//   +0x388  SpecialMob child (CIFWnd*, ID 2)
+//   +0x38C  custom NPC child (CIFWnd*, ID 8)
+// HP-bearing children have entity ID +0x374, name +0x378, gauge +0x37C.
 
 // ---------------------------------------------------------------------------
 // CIFTargetWindow — Target mob / character HUD frame (extends CIFWnd)
@@ -41,7 +43,8 @@ public:
   auto name_label() -> cif_static*;
   auto hp_gauge() -> cif_gauge*;
   auto rank_label() -> cif_static*;
-  auto special_mob_window() -> cif_target_window*;
+  auto special_mob_window() -> cif_wnd*;
+  auto hp_panel() -> cif_wnd*;
 
   // 2. Active Panel Resolution
   static auto is_live_target_panel(const void* panel) -> bool;

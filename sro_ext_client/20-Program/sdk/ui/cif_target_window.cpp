@@ -1,5 +1,6 @@
 #include "pch.hpp"
 #include "sdk/ui/cif_target_window.hpp"
+#include "sdk/ui/cif_target_window_layout.hpp"
 #include "sdk/ui/cif_gauge.hpp"
 #include "sdk/ui/cif_static.hpp"
 
@@ -14,67 +15,43 @@ namespace {
 } // namespace
 
 auto cif_target_window::target_slot_id() const -> std::uint32_t {
-  if (!this || !is_game_ptr(this)) return 0;
-  return field_at<std::uint32_t>(this, 0x374);
+  return ext_client::sdk::target_ui::target_id(this);
+}
+
+auto cif_target_window::hp_panel() -> cif_wnd* {
+  return static_cast<cif_wnd*>(ext_client::sdk::target_ui::find_hp_panel(this));
 }
 
 auto cif_target_window::name_label() -> cif_static* {
-  if (!this || !is_game_ptr(this)) return nullptr;
-  return field_at<cif_static*>(this, 0x378);
+  auto* panel = hp_panel();
+  return panel ? field_at<cif_static*>(panel, 0x378) : nullptr;
 }
 
 auto cif_target_window::hp_gauge() -> cif_gauge* {
-  if (!this || !is_game_ptr(this)) return nullptr;
-  return field_at<cif_gauge*>(this, 0x37C);
+  auto* panel = hp_panel();
+  return panel ? field_at<cif_gauge*>(panel, 0x37C) : nullptr;
 }
 
 auto cif_target_window::rank_label() -> cif_static* {
-  if (!this || !is_game_ptr(this)) return nullptr;
-  return field_at<cif_static*>(this, 0x380);
+  auto* panel = hp_panel();
+  return panel && is_special_mob(panel) ? field_at<cif_static*>(panel, 0x380) : nullptr;
 }
 
-auto cif_target_window::special_mob_window() -> cif_target_window* {
-  if (!this || !is_game_ptr(this)) return nullptr;
-  return field_at<cif_target_window*>(this, 0x388);
+auto cif_target_window::special_mob_window() -> cif_wnd* {
+  cif_wnd* child = nullptr;
+  ext_client::sdk::target_ui::read(this, 0x388, child);
+  return child;
 }
-
-
 
 auto cif_target_window::is_live_target_panel(const void* panel) -> bool {
-  if (!panel || !is_game_ptr(panel)) {
-    return false;
-  }
-  const auto* wnd = reinterpret_cast<const cif_target_window*>(panel);
-  if (!wnd->is_visible() || wnd->target_slot_id() == 0) {
-    return false;
-  }
-  const auto* gauge = const_cast<cif_target_window*>(wnd)->hp_gauge();
-  if (!gauge || !gauge->is_visible()) {
-    return false;
-  }
-  const auto bar = gauge->get_bounds();
-  return bar.w > 0 && bar.h > 0;
+  return ext_client::sdk::target_ui::find_hp_panel(panel) != nullptr;
 }
 
 auto cif_target_window::active() -> cif_target_window* {
   auto* iface = cg_interface::get();
-  if (!iface) {
-    return nullptr;
-  }
-
+  if (!iface) return nullptr;
   auto* root = iface->target_window();
-  if (!root || !is_game_ptr(root) || !root->is_visible() || root->target_slot_id() == 0) {
-    return nullptr;
-  }
-
-  // If a special mob (Unique / Giant / Champion) is targeted, its gauge is on child +0x388
-  if (auto* special_mob = root->special_mob_window()) {
-    if (special_mob && is_game_ptr(special_mob) && special_mob->is_visible()) {
-      return special_mob;
-    }
-  }
-
-  return root;
+  return root && root->is_visible() && root->target_slot_id() ? root : nullptr;
 }
 
 auto cif_target_window::hp_gauge(void* panel) -> cif_gauge* {

@@ -16,13 +16,15 @@ sdk/
 ├── render/     # DirectX 9 graphics pipeline, device applications, main UI interface
 ├── runtime/    # MSVC RTTI introspection, engine runtime class descriptors, safe casting
 ├── ui/         # In-game widgets (CGWnd, CIFWnd, CIFStatic, buttons, gauges, dialogs)
-└── types/      # Pure Plain Old Data (POD) structs and enums ONLY (no .cpp files)
+└── types/      # Shared value layouts, enums and supporting value operations
 ```
 
-### Strict Rules for `sdk/types/`
-- `sdk/types/` must contain **ONLY POD structs and enums** (e.g., `s_position`, `cif_text_color_state`).
-- **NEVER** place class definitions, `.cpp` implementation files, or forwarding stubs in `sdk/types/`.
-- If a helper struct or diagnostic output is used only by a single class, define it directly inside or alongside that class header (e.g. `ingame_res_lookup` in `cnif_sro_ingame_start.hpp`).
+### Rules for `sdk/types/`
+Keep shared value layouts and enums here (for example `s_position` and
+`cif_text_color_state`). A value type may have supporting operations;
+`packed_time.cpp` implements calendar calculations for `packed_time`.
+Native object wrappers belong to their engine subsystem. A diagnostic type
+used by one class belongs beside that class rather than in this shared folder.
 
 ---
 
@@ -92,20 +94,24 @@ public:
 
 ## 4. Key Subsystem Singletons & Anchors
 
-| Subsystem | Singleton / Anchor | Address | Primary Header |
-|---|---|---|---|
-| **World Simulation** | `sworld::get()` | `0x0113B8EC` | `sdk/game/sworld.hpp` |
-| **Entity Manager** | `centity_manager_client::get()` | `0x0110F82C` | `sdk/game/centity_manager_client.hpp` |
-| **Process Controller** | `ccontroler::get()` | `0x0117EBCC` | `sdk/game/ccontroler.hpp` |
-| **Network Client** | `cclient_net::get()` | `0x0117EB48` | `sdk/net/cclient_net.hpp` |
-| **Client Config** | `cclient_config::get()` | `0x004DE120` | `sdk/net/cclient_config.hpp` |
-| **Direct3D Application**| `cd3d_application::get()` | `0x0117D234` | `sdk/render/cd3d_application.hpp` |
-| **Graphics Engine** | `cgfx_video3d::get()` | `0x013BAE00` | `sdk/render/cgfx_video3d.hpp` |
-| **Main UI Interface** | `cg_interface::get()` | `0x013BAE3C` | `sdk/render/cg_interface.hpp` |
-| **Interface Resource Mgr**| `cirm_manager::get()` | `0x0117ED1C` | `sdk/ui/cirm_manager.hpp` |
-| **2DT Interface Manager**| `cninterface_manager::get_instance()` | `0x01420408` | `sdk/ui/cninterface_manager.hpp` |
-| **Global Data Manager** | `cglobal_data_manager` | `0x0117EE20` | `sdk/game/cglobal_data_manager.hpp` |
-| **UI String Manager**   | `cui_string_manager`   | `0x0117EDA8` | `sdk/ui/cui_string_manager.hpp` |
+| Subsystem | Entry point | Primary header |
+| --- | --- | --- |
+| World | `sworld::instance()` | `sdk/game/sworld.hpp` |
+| Entities | `centity_manager_client::get()` | `sdk/game/centity_manager_client.hpp` |
+| Process controller | `ccontroler::get()` | `sdk/game/ccontroler.hpp` |
+| Network | `cclient_net::get_instance()` | `sdk/net/cclient_net.hpp` |
+| Client config | `cclient_config` | `sdk/net/cclient_config.hpp` |
+| D3D application | `cd3d_application` | `sdk/render/cd3d_application.hpp` |
+| Graphics | `cgfx_video3d::get()` | `sdk/render/cgfx_video3d.hpp` |
+| Main UI | `cg_interface::get()` | `sdk/render/cg_interface.hpp` |
+| Interface resources | `cirm_manager` | `sdk/ui/cirm_manager.hpp` |
+| Native window system | `cninterface_manager` | `sdk/ui/cninterface_manager.hpp` |
+| Global data | `cglobal_data_manager` | `sdk/game/cglobal_data_manager.hpp` |
+| Localized text | `ctext_string_manager` | `sdk/game/ctext_string_manager.hpp` |
+
+The SDK headers/implementations are authoritative for addresses, access paths
+and calling conventions. Avoid duplicating address tables in documentation:
+several managers are obtained through native accessors rather than a raw global.
 
 ---
 
@@ -127,8 +133,12 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Configuration Release -Che
    - Native detours and hook drains
    - Multithreaded event dispatch and shutdown barriers
 
-### Deployment:
-When building Release for in-game testing, copy the output artifacts to the game workspace:
-```powershell
-Copy-Item "..\Output\Release\ext_client.dll", "..\Output\Release\ext_client.pdb" -Destination "Z:\E\Workspace\Silkroad\RIGID_v234\" -Force
-```
+### Deployment
+Normal `build.ps1` runs stage and SHA256-verify the DLL in both the main PC and
+local debug client folders. Missing targets or failed copies produce an error.
+Always run the normal script after client edits. Restart the game to load the
+replacement DLL. `-Check` also validates project-folder alignment and deployment
+failure handling in isolated fixtures.
+
+See [client audit](../../docs/client-audit.md) for the complete module layout,
+cleanup changes, test coverage and remaining game-PC checks.

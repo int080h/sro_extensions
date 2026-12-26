@@ -24,25 +24,36 @@
       <AdditionalIncludeDirectories>..\20-Program;..\10-Library\imgui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/EHsc /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
-    <Link><SubSystem>Console</SubSystem></Link>
+    <Link><SubSystem>Console</SubSystem><AdditionalDependencies>gdi32.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\20-Program\render\native_ui_font.cpp" />
+    <ClCompile Include="..\10-Library\imgui\imgui.cpp" />
+    <ClCompile Include="..\10-Library\imgui\imgui_draw.cpp" />
+    <ClCompile Include="..\10-Library\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="..\10-Library\imgui\imgui_tables.cpp" />
     <ClCompile Include="client_checks.cpp" />
     <ClCompile Include="..\20-Program\core\config.cpp" />
     <ClCompile Include="..\20-Program\core\event_bus.cpp" />
     <ClCompile Include="..\20-Program\core\plugin_manager.cpp" />
     <ClCompile Include="..\20-Program\plugins\net_log\net_log_capture.cpp" />
+    <ClCompile Include="..\20-Program\plugins\net_log\packet_session.cpp" />
     <ClCompile Include="..\20-Program\plugins\net_log\packet_doc_db.cpp" />
     <ClCompile Include="..\20-Program\plugins\net_log\packet_parser.cpp" />
     <ClCompile Include="..\20-Program\sdk\net\cmsg.cpp" />
+    <ClCompile Include="..\20-Program\sdk\ui\cif_gauge.cpp" />
     <ClCompile Include="..\20-Program\sdk\net\cmsg_stream_buffer.cpp" />
     <ClCompile Include="..\20-Program\sdk\net\msg_define.cpp" />
     <ClCompile Include="..\20-Program\sdk\types\packed_time.cpp" />
     <ClCompile Include="..\20-Program\utils\hooks.cpp" />
     <ClCompile Include="..\20-Program\utils\memory.cpp" />
+    <ClCompile Include="..\20-Program\sdk\runtime\rtti.cpp" />
+    <ClCompile Include="..\20-Program\sdk\runtime\object_probe.cpp" />
+    <ClCompile Include="..\20-Program\utils\exception_diagnostics.cpp" />
     <ClCompile Include="..\20-Program\utils\msvc9_stl.cpp" />
     <ClCompile Include="..\20-Program\utils\string.cpp" />
     <ClCompile Include="..\20-Program\utils\x86_lde.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup><ClInclude Include="..\20-Program\sdk\game\sro_macro_profile.hpp" /></ItemGroup>
 </Project>

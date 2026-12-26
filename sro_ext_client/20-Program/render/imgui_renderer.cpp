@@ -1,71 +1,61 @@
 #include "pch.hpp"
 #include "render/imgui_renderer.hpp"
+#include "render/game_ui_skin.hpp"
+#include "render/native_ui_font.hpp"
 #include "utils/log.hpp"
 
 #include <imgui.h>
 #include <imgui_impl_dx9.h>
 #include <imgui_impl_win32.h>
+#include <vector>
 
 using ext_client::utils::log_msg;
 
 namespace ext_client::render {
 
   namespace {
-    auto apply_style() -> void {
-      ImGui::StyleColorsDark();
-      ImGuiStyle &style = ImGui::GetStyle();
+    ImFont* s_native_ui_font = nullptr;
+    std::vector<unsigned char> s_native_font_data;
 
-      style.WindowPadding = ImVec2(12.0f, 12.0f);
-      style.FramePadding = ImVec2(8.0f, 4.0f);
-      style.ItemSpacing = ImVec2(8.0f, 6.0f);
-      style.ItemInnerSpacing = ImVec2(6.0f, 4.0f);
-      style.CellPadding = ImVec2(6.0f, 4.0f);
-      style.IndentSpacing = 18.0f;
-      style.ScrollbarSize = 14.0f;
-      style.GrabMinSize = 10.0f;
-
-      style.WindowRounding = 8.0f;
-      style.ChildRounding = 6.0f;
-      style.FrameRounding = 6.0f;
-      style.PopupRounding = 6.0f;
-      style.ScrollbarRounding = 6.0f;
-      style.GrabRounding = 4.0f;
-      style.TabRounding = 6.0f;
-
-      ImVec4 *colors = style.Colors;
-      const ImVec4 accent{0.35f, 0.72f, 0.92f, 1.0f};
-      const ImVec4 accent_dim{0.22f, 0.48f, 0.62f, 1.0f};
-      const ImVec4 panel_bg{0.12f, 0.13f, 0.16f, 1.0f};
-      const ImVec4 panel_bg_hover{0.16f, 0.18f, 0.22f, 1.0f};
-
-      colors[ImGuiCol_WindowBg] = ImVec4(0.08f, 0.09f, 0.11f, 0.96f);
-      colors[ImGuiCol_ChildBg] = panel_bg;
-      colors[ImGuiCol_PopupBg] = ImVec4(0.11f, 0.12f, 0.15f, 0.98f);
-      colors[ImGuiCol_Border] = ImVec4(0.24f, 0.27f, 0.32f, 0.50f);
-      colors[ImGuiCol_FrameBg] = ImVec4(0.16f, 0.17f, 0.20f, 1.0f);
-      colors[ImGuiCol_FrameBgHovered] = ImVec4(0.20f, 0.22f, 0.26f, 1.0f);
-      colors[ImGuiCol_FrameBgActive] = ImVec4(0.22f, 0.25f, 0.30f, 1.0f);
-      colors[ImGuiCol_TitleBg] = ImVec4(0.08f, 0.09f, 0.11f, 1.0f);
-      colors[ImGuiCol_TitleBgActive] = ImVec4(0.11f, 0.12f, 0.15f, 1.0f);
-      colors[ImGuiCol_Header] = accent_dim;
-      colors[ImGuiCol_HeaderHovered] = accent;
-      colors[ImGuiCol_HeaderActive] = ImVec4(0.28f, 0.58f, 0.76f, 1.0f);
-      colors[ImGuiCol_Button] = ImVec4(0.18f, 0.22f, 0.28f, 1.0f);
-      colors[ImGuiCol_ButtonHovered] = accent_dim;
-      colors[ImGuiCol_ButtonActive] = accent;
-      colors[ImGuiCol_Tab] = panel_bg;
-      colors[ImGuiCol_TabHovered] = panel_bg_hover;
-      colors[ImGuiCol_TabActive] = ImVec4(0.18f, 0.22f, 0.28f, 1.0f);
-      colors[ImGuiCol_TabSelected] = ImVec4(0.20f, 0.26f, 0.34f, 1.0f);
-      colors[ImGuiCol_CheckMark] = accent;
-      colors[ImGuiCol_SliderGrab] = accent_dim;
-      colors[ImGuiCol_SliderGrabActive] = accent;
-      colors[ImGuiCol_Separator] = ImVec4(0.24f, 0.27f, 0.32f, 0.60f);
-      colors[ImGuiCol_MenuBarBg] = ImVec4(0.10f, 0.11f, 0.14f, 1.0f);
-      colors[ImGuiCol_TextDisabled] = ImVec4(0.50f, 0.54f, 0.60f, 1.0f);
-      colors[ImGuiCol_NavHighlight] = accent;
+    auto load_native_ui_font() -> void {
+      // Read the installed typeface through GDI; no loose font file is needed.
+      s_native_ui_font = nullptr;
+      s_native_font_data.clear();
+      ImGui::GetIO().Fonts->AddFontDefault();
+      HDC dc = CreateCompatibleDC(nullptr);
+      if (!dc) return;
+      HFONT font = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                               DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
+                               ANTIALIASED_QUALITY, DEFAULT_PITCH, L"Tahoma");
+      if (font) {
+        HGDIOBJ previous = SelectObject(dc, font);
+        const DWORD size = GetFontData(dc, 0, 0, nullptr, 0);
+        if (size != GDI_ERROR && size > 0 && size < 16 * 1024 * 1024) {
+          s_native_font_data.resize(size);
+          if (GetFontData(dc, 0, 0, s_native_font_data.data(), size) == size) {
+            ImFontConfig config;
+            config.FontDataOwnedByAtlas = false;
+            config.OversampleH = 1;
+            config.OversampleV = 1;
+            config.PixelSnapH = true;
+            TEXTMETRICW metrics{};
+            const float size = GetTextMetricsW(dc, &metrics) ? static_cast<float>(metrics.tmHeight) : 14.0f;
+            s_native_ui_font = ImGui::GetIO().Fonts->AddFontFromMemoryTTF(
+              s_native_font_data.data(), static_cast<int>(s_native_font_data.size()), size, &config);
+            if (s_native_ui_font && !bake_gdi_ui_font(dc, *ImGui::GetIO().Fonts, *s_native_ui_font))
+              log_msg("[imgui] GDI font bake failed; using unscaled Tahoma fallback");
+          }
+        }
+        SelectObject(dc, previous);
+        DeleteObject(font);
+      }
+      DeleteDC(dc);
     }
+
+    auto apply_style() -> void { ui_skin::apply_game_style(ImGui::GetStyle()); }
   } // namespace
+
+  auto native_ui_font() -> ImFont* { return s_native_ui_font; }
 
   imgui_renderer::~imgui_renderer() {
     shutdown();
@@ -86,6 +76,8 @@ namespace ext_client::render {
     io.MouseDrawCursor = false;
 
     apply_style();
+    load_native_ui_font();
+    if (s_native_ui_font) io.FontDefault = s_native_ui_font;
 
     if (!ImGui_ImplWin32_Init(hwnd)) {
       ImGui::DestroyContext();
@@ -110,6 +102,9 @@ namespace ext_client::render {
     ImGui_ImplDX9_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
+
+    s_native_ui_font = nullptr;
+    s_native_font_data.clear();
 
     m_initialized = false;
     m_hwnd = nullptr;

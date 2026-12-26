@@ -3,7 +3,11 @@
 #include <Windows.h>
 #include <d3d9.h>
 
+struct ImFont;
+
 namespace ext_client::render {
+
+  auto native_ui_font() -> ImFont*;
 
   class imgui_renderer {
   public:

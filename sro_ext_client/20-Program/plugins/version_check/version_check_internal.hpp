@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "utils/com_ptr.hpp"
 #include "core/event_bus.hpp"
 #include "render/menu_builder.hpp"
 #include "sdk/process/cps_version_check.hpp"
@@ -12,50 +13,7 @@
 
 namespace ext_client::plugins::version_check {
 
-template<typename T>
-class com_ptr {
-  T* m_ptr = nullptr;
-
-public:
-  com_ptr() = default;
-  explicit com_ptr(T* ptr)
-    : m_ptr(ptr) {}
-  ~com_ptr() { reset(); }
-
-  com_ptr(const com_ptr&) = delete;
-  com_ptr& operator=(const com_ptr&) = delete;
-
-  com_ptr(com_ptr&& other) noexcept
-    : m_ptr(other.m_ptr) {
-    other.m_ptr = nullptr;
-  }
-  com_ptr& operator=(com_ptr&& other) noexcept {
-    if (this != &other) {
-      reset();
-      m_ptr = other.m_ptr;
-      other.m_ptr = nullptr;
-    }
-    return *this;
-  }
-
-  auto get() const -> T* { return m_ptr; }
-  auto operator->() const -> T* { return m_ptr; }
-  auto operator&() -> T** { return &m_ptr; }
-  operator T*() const { return m_ptr; }
-
-  auto reset(T* ptr = nullptr) -> void {
-    if (m_ptr) {
-      m_ptr->Release();
-    }
-    m_ptr = ptr;
-  }
-
-  auto release() -> T* {
-    T* temp = m_ptr;
-    m_ptr = nullptr;
-    return temp;
-  }
-};
+using ext_client::utils::com_ptr;
 
 inline constexpr std::uint32_t k_cif_static_loading_banner_vftable = 0x00FF46BC;
 inline constexpr int k_max_banner_frames = 32;

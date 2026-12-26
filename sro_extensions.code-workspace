@@ -13,6 +13,10 @@
       "path": "sro_ext_shardmanager"
     },
     {
+      "name": "SRO Cert Manager & Service",
+      "path": "sro_ext_cert"
+    },
+    {
       "name": "SRO Utilities Tools",
       "path": "tools"
     }

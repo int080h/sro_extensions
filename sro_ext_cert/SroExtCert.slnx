@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/Applications/">
+    <Project Path="src/SroExtCert.Desktop/SroExtCert.Desktop.csproj" />
+    <Project Path="src/SroExtCert.Service/SroExtCert.Service.csproj" />
+  </Folder>
+  <Folder Name="/Libraries/">
+    <Project Path="src/SroExtCert.Core/SroExtCert.Core.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/SroExtCert.Checks/SroExtCert.Checks.csproj" />
+    <Project Path="tests/SroExtCert.DesktopChecks/SroExtCert.DesktopChecks.csproj" />
+  </Folder>
+</Solution>

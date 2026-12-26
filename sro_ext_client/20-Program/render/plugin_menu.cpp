@@ -14,7 +14,7 @@ namespace ext_client::render {
     }
 
     ui.section("Extension Plugins Manager");
-    ImGui::TextColored(ImVec4(0.4f, 0.85f, 1.0f, 1.0f), "Active Modules: %zu / %zu", active_count, plugins.size());
+    ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(ui_skin::palette::gold_text), "Active Modules: %zu / %zu", active_count, plugins.size());
     ImGui::TextDisabled("Toggle modular plugins on or off in real time. Changes persist across game sessions.");
     ui.spacing();
 
@@ -64,11 +64,6 @@ namespace ext_client::render {
           ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("target_hp", ui);
           ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem("3D World ESP & Radar")) {
-          menu_builder ui;
-          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("hud_esp", ui);
-          ImGui::EndTabItem();
-        }
         ImGui::EndTabBar();
       }
       ImGui::EndTabItem();
@@ -79,6 +74,16 @@ namespace ext_client::render {
     // -------------------------------------------------------------------------
     if (ImGui::BeginTabItem("Interface & Tweaks")) {
       if (ImGui::BeginTabBar("InterfaceTweaksTabs")) {
+        if (ImGui::BeginTabItem("Inventory Search")) {
+          menu_builder ui;
+          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("inventory_search", ui);
+          ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Macro Tools")) {
+          menu_builder ui;
+          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("macro_tools", ui);
+          ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("HUD Customizer")) {
           menu_builder ui;
           ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("hud_customizer", ui);
@@ -118,6 +123,21 @@ namespace ext_client::render {
     // -------------------------------------------------------------------------
     if (ImGui::BeginTabItem("Developer Suite")) {
       if (ImGui::BeginTabBar("DeveloperSuiteTabs")) {
+        if (ImGui::BeginTabItem("3D World ESP & Radar")) {
+          menu_builder ui;
+          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("hud_esp", ui);
+          ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Equipment Inspector")) {
+          menu_builder ui;
+          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("equipment_inspector", ui);
+          ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem("Window & Object Inspector")) {
+          menu_builder ui;
+          ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("object_inspector", ui);
+          ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Network Packet Logs")) {
           menu_builder ui;
           ::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().trigger_owner("net_log", ui);
@@ -133,7 +153,7 @@ namespace ext_client::render {
           ui.spacing();
           ui.section("Developer Visual Diagnostics");
           ImGui::BulletText("To toggle 3D Skeleton bones, wireframe OBB mesh boxes, or screen snaplines,");
-          ImGui::BulletText("navigate to 'In-Game HUD & Visuals' -> '3D World ESP & Radar' -> 'Developer Diagnostics'.");
+          ImGui::BulletText("navigate to 'Developer Suite' -> '3D World ESP & Radar' -> 'Developer Diagnostics'.");
           ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
@@ -150,8 +170,8 @@ namespace ext_client::render {
       }
       if (plugin.id == "target_hp" || plugin.id == "hud_esp" || plugin.id == "hud_customizer" ||
           plugin.id == "welcome_msg" || plugin.id == "title" || plugin.id == "version_check" ||
-          plugin.id == "net_log" || plugin.id == "assert_bypass" || plugin.id == "character_select" ||
-          plugin.id == "quest") {
+          plugin.id == "equipment_inspector" || plugin.id == "inventory_search" || plugin.id == "net_log" || plugin.id == "assert_bypass" || plugin.id == "character_select" ||
+          plugin.id == "quest" || plugin.id == "object_inspector") {
         continue;
       }
       if (!::ext_client::core::event::event_handler<EVENT_ON_MENU>::instance().has_owner(plugin.id.c_str())) {

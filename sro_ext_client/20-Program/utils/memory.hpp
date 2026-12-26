@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 namespace ext_client::utils::memory {
 
@@ -20,7 +21,8 @@ namespace ext_client::utils::memory {
    * @brief Verifies that a pointer satisfies natural alignment (default 4 bytes for 32-bit x86).
    */
   inline auto is_aligned_ptr(const void* ptr, std::size_t align = 4) noexcept -> bool {
-    return (reinterpret_cast<std::uintptr_t>(ptr) & (align - 1)) == 0;
+    return align != 0 && (align & (align - 1)) == 0 &&
+           (reinterpret_cast<std::uintptr_t>(ptr) & (align - 1)) == 0;
   }
 
   /**
@@ -32,7 +34,7 @@ namespace ext_client::utils::memory {
       return false;
     }
     const auto addr = reinterpret_cast<std::uintptr_t>(ptr);
-    return addr >= 0x10000 && addr <= 0x7FFE0000 && (addr & (align - 1)) == 0;
+    return addr >= 0x10000 && addr <= 0x7FFE0000 && is_aligned_ptr(ptr, align);
   }
 
   /**

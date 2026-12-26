@@ -123,6 +123,7 @@
     <ClCompile Include="20-Program\plugins\title\title_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\title\title_layout.cpp" />
     <ClCompile Include="20-Program\plugins\title\title_runtime.cpp" />
+    <ClCompile Include="20-Program\plugins\title\location_sync.cpp" />
     <ClCompile Include="20-Program\plugins\title\title_menu.cpp" />
     <ClCompile Include="20-Program\plugins\version_check\version_check_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\version_check\version_check_assets.cpp" />
@@ -130,6 +131,7 @@
     <ClCompile Include="20-Program\plugins\version_check\version_check_menu.cpp" />
     <ClCompile Include="20-Program\plugins\character_select\character_select_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\welcome_msg\welcome_msg_plugin.cpp" />
+    <ClCompile Include="20-Program\plugins\native_window\native_window_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\target_window\target_window_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\assert\assert_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\quest\quest_plugin.cpp" />
@@ -142,6 +144,7 @@
     <ClCompile Include="20-Program\plugins\hud_customizer\hud_customizer_plugin.cpp" />
     <ClCompile Include="20-Program\plugins\hud_customizer\promo_hide.cpp" />
     <ClCompile Include="20-Program\plugins\hud_esp\hud_esp_plugin.cpp" />
+    <ClCompile Include="20-Program\render\native_ui_font.cpp" />
     <ClCompile Include="20-Program\render\imgui_renderer.cpp" />
     <ClCompile Include="20-Program\render\input_handler.cpp" />
     <ClCompile Include="20-Program\render\render_system.cpp" />
@@ -149,6 +152,10 @@
     <ClCompile Include="20-Program\utils\hooks.cpp" />
     <ClCompile Include="20-Program\utils\x86_lde.cpp" />
     <ClCompile Include="20-Program\utils\memory.cpp" />
+    <ClCompile Include="20-Program\sdk\game\c_skill_manager.cpp" />
+    <ClCompile Include="20-Program\plugins\target_window\native_inspector.cpp" />
+    <ClCompile Include="20-Program\utils\exception_diagnostics.cpp" />
+    <ClCompile Include="20-Program\plugins\target_window\skill_details_inspector.cpp" />
     <ClCompile Include="20-Program\utils\log.cpp" />
     <ClCompile Include="20-Program\utils\msvc9_stl.cpp" />
     <ClCompile Include="20-Program\utils\process.cpp" />
@@ -168,11 +175,15 @@
     <ClCompile Include="20-Program\sdk\game\cic_player.cpp" />
     <ClCompile Include="20-Program\sdk\game\cglobal_data_manager.cpp" />
     <ClCompile Include="20-Program\render\item_icon_renderer.cpp" />
+    <ClCompile Include="20-Program\render\game_ui_skin.cpp" />
     <ClCompile Include="20-Program\render\item_tooltip_renderer.cpp" />
     <ClCompile Include="20-Program\sdk\game\cobj_render_manager.cpp" />
     <ClCompile Include="20-Program\sdk\game\sworld.cpp" />
     <ClCompile Include="20-Program\sdk\process\pcinfo_ui.cpp" />
     <ClCompile Include="20-Program\sdk\runtime\rtti.cpp" />
+    <ClCompile Include="20-Program\sdk\runtime\object_probe.cpp" />
+    <ClCompile Include="20-Program\sdk\runtime\object_inspection.cpp" />
+    <ClCompile Include="20-Program\plugins\object_inspector\object_inspector_plugin.cpp" />
     <ClCompile Include="20-Program\sdk\net\cclient_config.cpp" />
     <ClCompile Include="20-Program\sdk\net\cclient_net.cpp" />
     <ClCompile Include="20-Program\sdk\net\cmsg.cpp" />
@@ -199,6 +210,7 @@
     <ClCompile Include="20-Program\sdk\ui\calram_guide_mgr_wnd.cpp" />
     <ClCompile Include="20-Program\sdk\ui\cgwnd.cpp" />
     <ClCompile Include="20-Program\sdk\ui\cif_edit.cpp" />
+    <ClCompile Include="20-Program\sdk\ui\cif_builder.cpp" />
     <ClCompile Include="20-Program\sdk\ui\cif_gauge.cpp" />
     <ClCompile Include="20-Program\sdk\ui\cif_main_popup.cpp" />
     <ClCompile Include="20-Program\sdk\ui\cif_notify.cpp" />
@@ -227,6 +239,8 @@
     <ClCompile Include="10-Library\imgui\backends\imgui_impl_win32.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="20-Program\render\texture_cache.cpp" />
+    <ClCompile Include="20-Program\sdk\render\archive_texture.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="20-Program\render\plugin_menu.hpp" />
@@ -260,6 +274,8 @@
     <ClInclude Include="20-Program\plugins\target_window\target_window_plugin.hpp" />
     <ClInclude Include="20-Program\plugins\title\title_plugin.hpp" />
     <ClInclude Include="20-Program\plugins\title\title_layout.hpp" />
+    <ClInclude Include="20-Program\plugins\title\location_history.hpp" />
+    <ClInclude Include="20-Program\plugins\title\location_sync.hpp" />
     <ClInclude Include="20-Program\plugins\title\title_runtime.hpp" />
     <ClInclude Include="20-Program\plugins\version_check\version_check_plugin.hpp" />
     <ClInclude Include="20-Program\plugins\version_check\version_check_internal.hpp" />
@@ -267,12 +283,18 @@
     <ClInclude Include="20-Program\plugins\version_check\version_check_runtime.hpp" />
     <ClInclude Include="20-Program\plugins\version_check\version_check_menu.hpp" />
     <ClInclude Include="20-Program\plugins\welcome_msg\welcome_msg_plugin.hpp" />
+    <ClInclude Include="20-Program\plugins\native_window\native_window_plugin.hpp" />
+    <ClInclude Include="20-Program\render\native_ui_font.hpp" />
     <ClInclude Include="20-Program\render\imgui_renderer.hpp" />
     <ClInclude Include="20-Program\render\input_handler.hpp" />
     <ClInclude Include="20-Program\render\loading_splash_overlay.hpp" />
     <ClInclude Include="20-Program\render\render_system.hpp" />
     <ClInclude Include="20-Program\utils\hooks.hpp" />
+    <ClInclude Include="20-Program\plugins\target_window\native_inspector.hpp" />
+    <ClInclude Include="20-Program\utils\refresh_gate.hpp" />
+    <ClInclude Include="20-Program\utils\work_budget.hpp" />
     <ClInclude Include="20-Program\utils\log.hpp" />
+    <ClInclude Include="20-Program\utils\exception_diagnostics.hpp" />
     <ClInclude Include="20-Program\utils\memory.hpp" />
     <ClInclude Include="20-Program\utils\msvc9_stl.hpp" />
     <ClInclude Include="20-Program\utils\process.hpp" />
@@ -304,13 +326,20 @@
     <ClInclude Include="20-Program\sdk\game\sworld.hpp" />
     <ClInclude Include="20-Program\sdk\game\cglobal_data_manager.hpp" />
     <ClInclude Include="20-Program\sdk\game\ccos_data_mgr.hpp" />
+    <ClInclude Include="20-Program\sdk\game\cref_obj_item.hpp" />
+    <ClInclude Include="20-Program\sdk\game\cso_item.hpp" />
     <ClInclude Include="20-Program\sdk\game\cref_skill.hpp" />
     <ClInclude Include="20-Program\sdk\game\c_skill_manager.hpp" />
     <ClInclude Include="20-Program\render\item_icon_renderer.hpp" />
+    <ClInclude Include="20-Program\render\game_ui_skin.hpp" />
+    <ClInclude Include="20-Program\render\skill_grid.hpp" />
     <ClInclude Include="20-Program\render\item_tooltip_renderer.hpp" />
+    <ClInclude Include="20-Program\render\tooltip_style.hpp" />
     <ClInclude Include="20-Program\utils\offsets.hpp" />
     <ClInclude Include="20-Program\sdk\runtime\rtti.hpp" />
     <ClInclude Include="20-Program\sdk\runtime\gfx_runtime.hpp" />
+    <ClInclude Include="20-Program\sdk\runtime\object_probe.hpp" />
+    <ClInclude Include="20-Program\sdk\runtime\object_inspection.hpp" />
     <ClInclude Include="20-Program\sdk\runtime\entity_runtime.hpp" />
     <ClInclude Include="20-Program\sdk\net\cclient_config.hpp" />
     <ClInclude Include="20-Program\sdk\net\cclient_net.hpp" />
@@ -366,6 +395,17 @@
     <ClInclude Include="20-Program\sdk\ui\cif_daily_login_alram.hpp" />
     <ClInclude Include="20-Program\sdk\ui\cif_decorated_static.hpp" />
     <ClInclude Include="20-Program\sdk\ui\cif_edit.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_builder.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_dragable_area.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_resources.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_check_box.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_tile_wnd.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_frame.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_normal_tile.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_main_frame.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\interface_builder.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\native_ui_abi.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\native_ui_commands.hpp" />
     <ClInclude Include="20-Program\sdk\ui\cif_facebook_link_alram.hpp" />
     <ClInclude Include="20-Program\sdk\ui\cif_gauge.hpp" />
     <ClInclude Include="20-Program\sdk\ui\cif_magic_lamp_alram.hpp" />
@@ -390,7 +430,43 @@
     <ClInclude Include="10-Library\imgui\imstb_truetype.h" />
     <ClInclude Include="10-Library\imgui\backends\imgui_impl_dx9.h" />
     <ClInclude Include="10-Library\imgui\backends\imgui_impl_win32.h" />
+    <ClInclude Include="20-Program\render\texture_cache.hpp" />
+    <ClInclude Include="20-Program\sdk\render\archive_texture.hpp" />
+    <ClInclude Include="20-Program\utils\com_ptr.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_target_window_layout.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />
+  <ItemGroup>
+    <ClCompile Include="20-Program\sdk\ui\cif_inventory.cpp" />
+    <ClCompile Include="20-Program\plugins\inventory_search\inventory_search_plugin.cpp" />
+    <ClCompile Include="20-Program\plugins\inventory_search\sort_runtime.cpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_inventory.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_edit_layout.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_inventory_layout.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\search_index.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\sort_plan.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\sort_runtime.hpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="20-Program\plugins\inventory_search\inventory_utilities.cpp" />
+    <ClCompile Include="20-Program\plugins\inventory_search\storage_search_plugin.cpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\inventory_utilities.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\utility_model.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\item_index.hpp" />
+    <ClInclude Include="20-Program\plugins\inventory_search\native_input.hpp" />
+    <ClInclude Include="20-Program\sdk\ui\cif_storage_room.hpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="20-Program\sdk\ui\native_item_preview.hpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="20-Program\plugins\macro_tools\macro_tools_plugin.cpp" />
+    <ClCompile Include="20-Program\plugins\map_navigation\map_navigation_plugin.cpp" />
+    <ClInclude Include="20-Program\plugins\map_navigation\navigation_model.hpp" />
+    <ClInclude Include="20-Program\plugins\map_navigation\map_navigation_plugin.hpp" />
+    <ClCompile Include="20-Program\sdk\game\c_sro_macro.cpp" />
+    <ClInclude Include="20-Program\sdk\game\c_sro_macro.hpp" />
+    <ClInclude Include="20-Program\sdk\game\sro_macro_profile.hpp" />
+  </ItemGroup>
 </Project>

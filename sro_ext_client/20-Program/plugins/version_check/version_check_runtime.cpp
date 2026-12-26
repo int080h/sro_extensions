@@ -561,6 +561,7 @@ auto handle_load_intro_camera(load_intro_camera_context& ctx) -> void {
 auto handle_shutdown() -> void {
   ext_client::render::loading_splash_overlay::stop();
   release_overlay_bitmaps();
+  shutdown_assets();
 }
 
 auto handle_tick() -> void {

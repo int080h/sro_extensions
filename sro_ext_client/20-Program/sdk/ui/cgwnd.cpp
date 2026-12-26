@@ -369,14 +369,14 @@ namespace {
   }
 } // namespace
 
-auto cgwnd::for_each_child(child_visitor_fn visit, void* ctx) -> void {
+auto cgwnd::for_each_child(child_visitor_fn visit, void* ctx, bool validate_children) -> void {
   if (!visit) {
     return;
   }
 
   if (!ext_client::off::field_at<std::n_list<cgwnd*>>(this, 0x078).empty()) {
     ext_client::off::field_at<std::n_list<cgwnd*>>(this, 0x078).for_each([&](cgwnd* child) {
-      if (!child || !child->is_live() || child == this) {
+      if (!child || child == this || (validate_children && !child->is_live())) {
         return;
       }
       visit(child, ctx);
@@ -387,7 +387,7 @@ auto cgwnd::for_each_child(child_visitor_fn visit, void* ctx) -> void {
     auto* outer = reinterpret_cast<cps_outer_interface*>(this);
     ext_client::off::field_at<ext_client::msvc9::n_map<int, void*>>(outer, 0x0B0).for_each([&](int, void* value) {
       auto* child = reinterpret_cast<cgwnd*>(value);
-      if (!child || !child->is_live() || child == this) {
+      if (!child || child == this || (validate_children && !child->is_live())) {
         return;
       }
       visit(child, ctx);
@@ -397,7 +397,7 @@ auto cgwnd::for_each_child(child_visitor_fn visit, void* ctx) -> void {
   if (auto* map = cg_interface_map(this)) {
     map->for_each([&](int, void* value) {
       auto* child = reinterpret_cast<cgwnd*>(value);
-      if (!child || !child->is_live() || child == this) {
+      if (!child || child == this || (validate_children && !child->is_live())) {
         return;
       }
       visit(child, ctx);
@@ -407,7 +407,7 @@ auto cgwnd::for_each_child(child_visitor_fn visit, void* ctx) -> void {
   if (auto* map = if_wnd_map(this)) {
     map->for_each([&](int, void* value) {
       auto* child = reinterpret_cast<cgwnd*>(value);
-      if (!child || !child->is_live() || child == this) {
+      if (!child || child == this || (validate_children && !child->is_live())) {
         return;
       }
       visit(child, ctx);

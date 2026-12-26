@@ -34,6 +34,7 @@ namespace cif_static_fn {
 // ---------------------------------------------------------------------------
 class cif_static : public cif_wnd {
 public:
+  static constexpr const char* k_class_name = "CIFStatic";
   static constexpr std::size_t k_class_size = 0x0394;
 
   // 1. Text Content & Formatting

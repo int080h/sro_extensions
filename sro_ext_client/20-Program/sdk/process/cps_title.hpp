@@ -4,6 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 // ---------------------------------------------------------------------------
 // CPSTitle — Login / Server / Channel screen process (resinfo\pstitle.txt)
@@ -27,6 +29,20 @@ public:
   auto get_autologin_dialog() const -> void*;
   static auto get_channel_index() -> int;
 
+  struct server_row {
+    std::wstring name;
+    std::string flag;
+    std::string ping;
+  };
+  auto server_row_count() -> int;
+  auto read_server_rows(std::vector<server_row>& output) -> void;
+  auto selected_server_name() -> std::wstring;
+  auto set_server_indicator(int row, bool flag, const std::string& path) -> void;
+  auto set_login_indicators(const std::string& flag, const std::string& ping) -> void;
+  static auto resolve_location_country(const std::string& flag, unsigned char& country) -> bool;
+  auto country_ping_texture(unsigned char country) -> std::string;
+
   // 3. Native Actions
   auto trigger_login() -> int;
+  auto request_server_refresh() -> void;
 };

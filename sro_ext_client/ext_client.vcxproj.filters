@@ -58,6 +58,9 @@
     <ClCompile Include="20-Program\plugins\title\title_runtime.cpp">
       <Filter>20-Program\plugins\title</Filter>
     </ClCompile>
+    <ClCompile Include="20-Program\plugins\title\location_sync.cpp">
+      <Filter>20-Program\plugins\title</Filter>
+    </ClCompile>
     <ClCompile Include="20-Program\plugins\title\title_menu.cpp">
       <Filter>20-Program\plugins\title</Filter>
     </ClCompile>
@@ -78,6 +81,9 @@
     </ClCompile>
     <ClCompile Include="20-Program\plugins\welcome_msg\welcome_msg_plugin.cpp">
       <Filter>20-Program\plugins\welcome_msg</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\native_window\native_window_plugin.cpp">
+      <Filter>20-Program\plugins\native_window</Filter>
     </ClCompile>
     <ClCompile Include="20-Program\plugins\target_window\target_window_plugin.cpp">
       <Filter>20-Program\plugins\target_window</Filter>
@@ -115,6 +121,7 @@
     <ClCompile Include="20-Program\plugins\hud_esp\hud_esp_plugin.cpp">
       <Filter>20-Program\plugins\hud_esp</Filter>
     </ClCompile>
+    <ClCompile Include="20-Program\render\native_ui_font.cpp"><Filter>20-Program\render</Filter></ClCompile>
     <ClCompile Include="20-Program\render\imgui_renderer.cpp">
       <Filter>20-Program\render</Filter>
     </ClCompile>
@@ -135,6 +142,24 @@
     </ClCompile>
     <ClCompile Include="20-Program\utils\memory.cpp">
       <Filter>20-Program\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\game\c_skill_manager.cpp">
+      <Filter>20-Program\sdk\game</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\target_window\native_inspector.cpp">
+      <Filter>20-Program\plugins\target_window</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\utils\exception_diagnostics.cpp">
+      <Filter>20-Program\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\target_window\skill_details_inspector.cpp">
+      <Filter>20-Program\plugins\target_window</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\game\cglobal_data_manager.cpp">
+      <Filter>20-Program\sdk\game</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\ui\cif_slot_with_help.cpp">
+      <Filter>20-Program\sdk\ui</Filter>
     </ClCompile>
     <ClCompile Include="20-Program\utils\log.cpp">
       <Filter>20-Program\utils</Filter>
@@ -198,6 +223,15 @@
     </ClCompile>
     <ClCompile Include="20-Program\sdk\runtime\rtti.cpp">
       <Filter>20-Program\sdk\runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\runtime\object_probe.cpp">
+      <Filter>20-Program\sdk\runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\runtime\object_inspection.cpp">
+      <Filter>20-Program\sdk\runtime</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\object_inspector\object_inspector_plugin.cpp">
+      <Filter>20-Program\plugins\object_inspector</Filter>
     </ClCompile>
     <ClCompile Include="20-Program\sdk\net\cclient_config.cpp">
       <Filter>20-Program\sdk\net</Filter>
@@ -271,6 +305,9 @@
     <ClCompile Include="20-Program\render\item_icon_renderer.cpp">
       <Filter>20-Program\render</Filter>
     </ClCompile>
+    <ClCompile Include="20-Program\render\game_ui_skin.cpp">
+      <Filter>20-Program\render</Filter>
+    </ClCompile>
     <ClCompile Include="20-Program\render\item_tooltip_renderer.cpp">
       <Filter>20-Program\render</Filter>
     </ClCompile>
@@ -281,6 +318,9 @@
       <Filter>20-Program\sdk\ui</Filter>
     </ClCompile>
     <ClCompile Include="20-Program\sdk\ui\cif_edit.cpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\ui\cif_builder.cpp">
       <Filter>20-Program\sdk\ui</Filter>
     </ClCompile>
     <ClCompile Include="20-Program\sdk\ui\cif_gauge.cpp">
@@ -327,6 +367,12 @@
     </ClCompile>
     <ClCompile Include="10-Library\imgui\backends\imgui_impl_win32.cpp">
       <Filter>10-Library\imgui\backends</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\render\texture_cache.cpp">
+      <Filter>20-Program\render</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\sdk\render\archive_texture.cpp">
+      <Filter>20-Program\sdk\render</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -408,6 +454,12 @@
     <ClInclude Include="20-Program\plugins\title\title_layout.hpp">
       <Filter>20-Program\plugins\title</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\plugins\title\location_history.hpp">
+      <Filter>20-Program\plugins\title</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\title\location_sync.hpp">
+      <Filter>20-Program\plugins\title</Filter>
+    </ClInclude>
     <ClInclude Include="20-Program\plugins\title\title_runtime.hpp">
       <Filter>20-Program\plugins\title</Filter>
     </ClInclude>
@@ -429,6 +481,10 @@
     <ClInclude Include="20-Program\plugins\welcome_msg\welcome_msg_plugin.hpp">
       <Filter>20-Program\plugins\welcome_msg</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\plugins\native_window\native_window_plugin.hpp">
+      <Filter>20-Program\plugins\native_window</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\render\native_ui_font.hpp"><Filter>20-Program\render</Filter></ClInclude>
     <ClInclude Include="20-Program\render\imgui_renderer.hpp">
       <Filter>20-Program\render</Filter>
     </ClInclude>
@@ -444,7 +500,40 @@
     <ClInclude Include="20-Program\utils\hooks.hpp">
       <Filter>20-Program\utils</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\plugins\target_window\native_inspector.hpp">
+      <Filter>20-Program\plugins\target_window</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\utils\refresh_gate.hpp">
+      <Filter>20-Program\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\utils\work_budget.hpp">
+      <Filter>20-Program\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\render\plugin_menu.hpp">
+      <Filter>20-Program\render</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\net\packet_builder.hpp">
+      <Filter>20-Program\sdk\net</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\pch.hpp">
+      <Filter>20-Program</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\game\cglobal_data_manager.hpp">
+      <Filter>20-Program\sdk\game</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_gauge.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_slot_with_help.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cui_string_manager.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
     <ClInclude Include="20-Program\utils\log.hpp">
+      <Filter>20-Program\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\utils\exception_diagnostics.hpp">
       <Filter>20-Program\utils</Filter>
     </ClInclude>
     <ClInclude Include="20-Program\utils\memory.hpp">
@@ -540,6 +629,12 @@
     <ClInclude Include="20-Program\sdk\game\ccos_data_mgr.hpp">
       <Filter>20-Program\sdk\game</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\sdk\game\cref_obj_item.hpp">
+      <Filter>20-Program\sdk\game</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\game\cso_item.hpp">
+      <Filter>20-Program\sdk\game</Filter>
+    </ClInclude>
     <ClInclude Include="20-Program\sdk\game\cref_skill.hpp">
       <Filter>20-Program\sdk\game</Filter>
     </ClInclude>
@@ -553,6 +648,12 @@
       <Filter>20-Program\sdk\runtime</Filter>
     </ClInclude>
     <ClInclude Include="20-Program\sdk\runtime\gfx_runtime.hpp">
+      <Filter>20-Program\sdk\runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\runtime\object_probe.hpp">
+      <Filter>20-Program\sdk\runtime</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\runtime\object_inspection.hpp">
       <Filter>20-Program\sdk\runtime</Filter>
     </ClInclude>
     <ClInclude Include="20-Program\sdk\runtime\entity_runtime.hpp">
@@ -639,7 +740,16 @@
     <ClInclude Include="20-Program\render\item_icon_renderer.hpp">
       <Filter>20-Program\render</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\render\game_ui_skin.hpp">
+      <Filter>20-Program\render</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\render\skill_grid.hpp">
+      <Filter>20-Program\render</Filter>
+    </ClInclude>
     <ClInclude Include="20-Program\render\item_tooltip_renderer.hpp">
+      <Filter>20-Program\render</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\render\tooltip_style.hpp">
       <Filter>20-Program\render</Filter>
     </ClInclude>
     <ClInclude Include="20-Program\sdk\types\s_action_slot.hpp">
@@ -729,6 +839,23 @@
     <ClInclude Include="20-Program\sdk\ui\cif_edit.hpp">
       <Filter>20-Program\sdk\ui</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_builder.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_dragable_area.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_resources.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_check_box.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_tile_wnd.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_frame.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_normal_tile.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_main_frame.hpp"><Filter>20-Program\sdk\ui</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\interface_builder.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\native_ui_commands.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\native_ui_abi.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
     <ClInclude Include="20-Program\sdk\ui\cif_facebook_link_alram.hpp">
       <Filter>20-Program\sdk\ui</Filter>
     </ClInclude>
@@ -792,6 +919,18 @@
     <ClInclude Include="10-Library\imgui\backends\imgui_impl_win32.h">
       <Filter>10-Library\imgui\backends</Filter>
     </ClInclude>
+    <ClInclude Include="20-Program\render\texture_cache.hpp">
+      <Filter>20-Program\render</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\render\archive_texture.hpp">
+      <Filter>20-Program\sdk\render</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\utils\com_ptr.hpp">
+      <Filter>20-Program\utils</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_target_window_layout.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="10-Library">
@@ -817,6 +956,9 @@
     </Filter>
     <Filter Include="20-Program\plugins\assert">
       <UniqueIdentifier>{CCD99782-4C78-506F-AD96-40943F56623C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="20-Program\plugins\object_inspector">
+      <UniqueIdentifier>{A3F2BD40-7736-491F-A29C-E33D9A8B0447}</UniqueIdentifier>
     </Filter>
     <Filter Include="20-Program\plugins\character_select">
       <UniqueIdentifier>{D1353348-9135-5219-892C-CDA238AEF811}</UniqueIdentifier>
@@ -844,6 +986,9 @@
     </Filter>
     <Filter Include="20-Program\plugins\welcome_msg">
       <UniqueIdentifier>{4AD3ECB0-0426-5023-931C-6633EE0A701D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="20-Program\plugins\native_window">
+      <UniqueIdentifier>{C4A91B2E-7D55-4E18-A6F0-3B8E1D09C742}</UniqueIdentifier>
     </Filter>
     <Filter Include="20-Program\render">
       <UniqueIdentifier>{BBF680FC-9386-5C39-97D2-9483331D3060}</UniqueIdentifier>
@@ -876,4 +1021,73 @@
       <UniqueIdentifier>{A8438958-DD1C-5A9C-A71F-A4659215D352}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="20-Program\sdk\ui\cif_inventory.cpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\inventory_search\inventory_search_plugin.cpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClCompile>
+    <ClInclude Include="20-Program\sdk\ui\cif_inventory.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_edit_layout.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_inventory_layout.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\inventory_search\search_index.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClCompile Include="20-Program\plugins\inventory_search\sort_runtime.cpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClCompile>
+    <ClInclude Include="20-Program\plugins\inventory_search\sort_plan.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\inventory_search\sort_runtime.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <Filter Include="20-Program\plugins\inventory_search" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="20-Program\plugins\inventory_search\inventory_utilities.cpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClCompile>
+    <ClCompile Include="20-Program\plugins\inventory_search\storage_search_plugin.cpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClCompile>
+    <ClInclude Include="20-Program\plugins\inventory_search\inventory_utilities.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\inventory_search\utility_model.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\inventory_search\item_index.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\plugins\inventory_search\native_input.hpp">
+      <Filter>20-Program\plugins\inventory_search</Filter>
+    </ClInclude>
+    <ClInclude Include="20-Program\sdk\ui\cif_storage_room.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="20-Program\sdk\ui\native_item_preview.hpp">
+      <Filter>20-Program\sdk\ui</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="20-Program\plugins\macro_tools\macro_tools_plugin.cpp"><Filter>20-Program\plugins\macro_tools</Filter></ClCompile>
+    <ClCompile Include="20-Program\plugins\map_navigation\map_navigation_plugin.cpp"><Filter>20-Program\plugins\map_navigation</Filter></ClCompile>
+    <ClInclude Include="20-Program\plugins\map_navigation\navigation_model.hpp"><Filter>20-Program\plugins\map_navigation</Filter></ClInclude>
+    <ClInclude Include="20-Program\plugins\map_navigation\map_navigation_plugin.hpp"><Filter>20-Program\plugins\map_navigation</Filter></ClInclude>
+    <ClCompile Include="20-Program\sdk\game\c_sro_macro.cpp"><Filter>20-Program\sdk\game</Filter></ClCompile>
+    <ClInclude Include="20-Program\sdk\game\c_sro_macro.hpp"><Filter>20-Program\sdk\game</Filter></ClInclude>
+    <ClInclude Include="20-Program\sdk\game\sro_macro_profile.hpp"><Filter>20-Program\sdk\game</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup><Filter Include="20-Program\plugins\macro_tools"><UniqueIdentifier>{3b8e28c9-995c-4305-826a-f4d3234a7875}</UniqueIdentifier></Filter></ItemGroup>
+  <ItemGroup><Filter Include="20-Program\plugins\map_navigation"><UniqueIdentifier>{d7849d88-736a-42cc-a3ea-841793f60fd2}</UniqueIdentifier></Filter></ItemGroup>
 </Project>

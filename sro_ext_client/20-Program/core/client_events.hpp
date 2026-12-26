@@ -60,6 +60,7 @@ namespace ext_client::core::event {
     on_d3d_post_reset,
     on_d3d_end_scene,
     on_background_tick,
+    on_window_input,
   };
 
   struct version_check_create_context {
@@ -188,6 +189,10 @@ namespace ext_client::core::event {
   };
 
   using cb_void = std::function<void()>;
+  // Coordinates are signed game-client pixels from the actual subclassed HWND.
+  // Listeners queue work; native UI mutations remain on EVENT_ON_TICK.
+  struct window_input_context { unsigned message=0;int x=0,y=0;bool focused=false; };
+  using cb_window_input = std::function<void(window_input_context&)>;
   using cb_menu = std::function<void(render::menu::menu_builder &)>;
   using cb_menu_overlay = std::function<void(menu_draw_context &)>;
   using cb_version_check_create = std::function<void(version_check_create_context &)>;
@@ -287,3 +292,6 @@ namespace ext_client::core::event {
       ::ext_client::core::event::cb_d3d_end_scene, ::ext_client::core::event::d3d_end_scene_context &
 #define EVENT_ON_BACKGROUND_TICK                                                                                       \
   static_cast<int>(::ext_client::core::event::event_type::on_background_tick), ::ext_client::core::event::cb_void
+#define EVENT_ON_WINDOW_INPUT \
+  static_cast<int>(::ext_client::core::event::event_type::on_window_input), \
+      ::ext_client::core::event::cb_window_input, ::ext_client::core::event::window_input_context &

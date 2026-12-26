@@ -1,0 +1,415 @@
+{
+  "totals": {
+    "files": 6044,
+    "objects": 47432,
+    "cells": 1586676,
+    "global_edges": 194091,
+    "internal_edges": 3290131
+  },
+  "failures": [
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_11a5.nvm",
+      "error": "truncated section at 0x1217e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_11a7.nvm",
+      "error": "truncated section at 0x1217e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1226.nvm",
+      "error": "truncated section at 0x12243: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1227.nvm",
+      "error": "truncated section at 0x121c4: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1228.nvm",
+      "error": "truncated section at 0x12243: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_12b1.nvm",
+      "error": "truncated section at 0x124b0: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_12b2.nvm",
+      "error": "truncated section at 0x121a9: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_12b3.nvm",
+      "error": "truncated section at 0x12186: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1331.nvm",
+      "error": "truncated section at 0x127f6: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1332.nvm",
+      "error": "truncated section at 0x12342: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1333.nvm",
+      "error": "truncated section at 0x121a9: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b1.nvm",
+      "error": "truncated section at 0x126f6: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b2.nvm",
+      "error": "truncated section at 0x12860: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b3.nvm",
+      "error": "truncated section at 0x1273f: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b4.nvm",
+      "error": "truncated section at 0x12841: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b5.nvm",
+      "error": "truncated section at 0x1234b: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b6.nvm",
+      "error": "truncated section at 0x122bf: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b7.nvm",
+      "error": "truncated section at 0x1244f: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b8.nvm",
+      "error": "truncated section at 0x1234c: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13b9.nvm",
+      "error": "truncated section at 0x120cd: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_13ba.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1431.nvm",
+      "error": "truncated section at 0x146ef: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1432.nvm",
+      "error": "truncated section at 0x12605: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1433.nvm",
+      "error": "truncated section at 0x129cd: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1434.nvm",
+      "error": "truncated section at 0x166c0: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1435.nvm",
+      "error": "truncated section at 0x14e67: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1436.nvm",
+      "error": "truncated section at 0x131f0: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1437.nvm",
+      "error": "truncated section at 0x12306: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1438.nvm",
+      "error": "truncated section at 0x12734: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1439.nvm",
+      "error": "truncated section at 0x1228e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_143a.nvm",
+      "error": "truncated section at 0x120ec: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b4.nvm",
+      "error": "truncated section at 0x13e4b: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b5.nvm",
+      "error": "truncated section at 0x13f99: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b6.nvm",
+      "error": "truncated section at 0x170da: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b7.nvm",
+      "error": "truncated section at 0x14efb: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b8.nvm",
+      "error": "truncated section at 0x12573: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14b9.nvm",
+      "error": "truncated section at 0x1273b: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_14ba.nvm",
+      "error": "truncated section at 0x12697: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1535.nvm",
+      "error": "truncated section at 0x13b56: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1536.nvm",
+      "error": "truncated section at 0x1327b: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1537.nvm",
+      "error": "truncated section at 0x152e3: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1538.nvm",
+      "error": "truncated section at 0x145b3: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1539.nvm",
+      "error": "truncated section at 0x12415: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_153a.nvm",
+      "error": "truncated section at 0x127c1: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1bb6.nvm",
+      "error": "truncated section at 0x123a2: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c31.nvm",
+      "error": "truncated section at 0x122bf: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c32.nvm",
+      "error": "truncated section at 0x122e2: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c33.nvm",
+      "error": "truncated section at 0x1238f: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c34.nvm",
+      "error": "truncated section at 0x14127: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c35.nvm",
+      "error": "truncated section at 0x19a5a: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1c36.nvm",
+      "error": "truncated section at 0x12e8d: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb1.nvm",
+      "error": "truncated section at 0x12dc2: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb2.nvm",
+      "error": "truncated section at 0x12344: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb3.nvm",
+      "error": "truncated section at 0x12314: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb4.nvm",
+      "error": "truncated section at 0x1270a: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb5.nvm",
+      "error": "truncated section at 0x14bb3: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1cb6.nvm",
+      "error": "truncated section at 0x138b9: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d31.nvm",
+      "error": "truncated section at 0x13697: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d32.nvm",
+      "error": "truncated section at 0x17e05: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d33.nvm",
+      "error": "truncated section at 0x122d2: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d34.nvm",
+      "error": "truncated section at 0x120ec: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d35.nvm",
+      "error": "truncated section at 0x120ec: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1d36.nvm",
+      "error": "truncated section at 0x120ec: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db1.nvm",
+      "error": "truncated section at 0x17b68: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db2.nvm",
+      "error": "truncated section at 0x13f25: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db3.nvm",
+      "error": "truncated section at 0x162e4: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db4.nvm",
+      "error": "truncated section at 0x12bd5: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db5.nvm",
+      "error": "truncated section at 0x13a58: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1db6.nvm",
+      "error": "truncated section at 0x13dd7: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e31.nvm",
+      "error": "truncated section at 0x175ca: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e32.nvm",
+      "error": "truncated section at 0x148ae: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e33.nvm",
+      "error": "truncated section at 0x1246a: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e34.nvm",
+      "error": "truncated section at 0x167b0: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e35.nvm",
+      "error": "truncated section at 0x1a8af: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1e36.nvm",
+      "error": "truncated section at 0x19a1d: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1ea5.nvm",
+      "error": "truncated section at 0x1218e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1ea6.nvm",
+      "error": "truncated section at 0x1218e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1ea7.nvm",
+      "error": "truncated section at 0x1218e: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1ea9.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eaa.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eab.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eac.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1ead.nvm",
+      "error": "truncated section at 0x1209b: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb1.nvm",
+      "error": "truncated section at 0x121d7: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb2.nvm",
+      "error": "truncated section at 0x121df: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb3.nvm",
+      "error": "truncated section at 0x121bc: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb4.nvm",
+      "error": "truncated section at 0x12103: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb5.nvm",
+      "error": "truncated section at 0x12139: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb6.nvm",
+      "error": "truncated section at 0x1216f: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb7.nvm",
+      "error": "truncated section at 0x120e8: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb8.nvm",
+      "error": "truncated section at 0x120e8: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eb9.nvm",
+      "error": "truncated section at 0x120e8: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1eba.nvm",
+      "error": "truncated section at 0x120b2: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f25.nvm",
+      "error": "truncated section at 0x12186: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f26.nvm",
+      "error": "truncated section at 0x12186: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f27.nvm",
+      "error": "truncated section at 0x12186: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f29.nvm",
+      "error": "truncated section at 0x1208f: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f2d.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1f2e.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1fad.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    },
+    {
+      "file": "tools\\Client_Rigid\\Data\\navmesh\\nv_1fae.nvm",
+      "error": "truncated section at 0x12097: needs 37636 bytes"
+    }
+  ]
+}

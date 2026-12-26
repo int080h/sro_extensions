@@ -1,16 +1,38 @@
+#include "sdk/game/sro_macro_profile.hpp"
+#include "plugins/map_navigation/navigation_model.hpp"
+#include "plugins/inventory_search/search_index.hpp"
+#include "plugins/inventory_search/utility_model.hpp"
+#include "sdk/ui/cif_storage_room.hpp"
+#include "plugins/inventory_search/sort_plan.hpp"
+#include "sdk/ui/cif_edit_layout.hpp"
 #include "core/config.hpp"
 #include "core/app.hpp"
 #include "core/event_bus.hpp"
 #include "core/plugin_manager.hpp"
 #include "plugins/net_log/net_log_capture.hpp"
 #include "plugins/net_log/packet_parser.hpp"
+#include "plugins/net_log/packet_session.hpp"
 #include "sdk/types/packed_time.hpp"
 #include "sdk/game/cso_item.hpp"
 #include "sdk/game/cref_obj_item.hpp"
 #include "render/item_icon_renderer.hpp"
+#include "render/skill_grid.hpp"
+#include "render/native_ui_font.hpp"
+#include "sdk/runtime/object_probe.hpp"
+#include "sdk/ui/native_ui_abi.hpp"
+#include "sdk/ui/native_ui_commands.hpp"
+#include "sdk/ui/cif_resources.hpp"
+#include "sdk/ui/cif_target_window_layout.hpp"
+#include "sdk/ui/cif_gauge.hpp"
 #include "sdk/game/ccos_data_mgr.hpp"
 #include "sdk/game/c_skill_manager.hpp"
 #include "utils/hooks.hpp"
+#include "utils/com_ptr.hpp"
+#include "utils/exception_diagnostics.hpp"
+#include "utils/refresh_gate.hpp"
+#include "utils/work_budget.hpp"
+#include "plugins/title/location_history.hpp"
+#include "utils/string.hpp"
 #include "utils/msvc9_stl.hpp"
 
 #include <algorithm>
@@ -19,6 +41,8 @@
 #include <cstring>
 #include <stdexcept>
 #include <thread>
+#include <cmath>
+#include <tuple>
 
 // These checks use real extension code and synthetic x86 functions; no game is launched.
 namespace {
@@ -27,6 +51,459 @@ namespace {
   auto require(bool condition, const char *description) -> void {
     if (!condition)
       throw std::runtime_error(description);
+  }
+  auto check_map_navigation() -> void {
+    using namespace plugins::map_navigation;
+    npc_selection_gate selection;selection.begin(399,100);
+    const std::array<std::uint8_t,5> other_npc{1,144,1,0,0},right_npc{1,143,1,0,0};
+    selection.observe(other_npc.data(),other_npc.size(),150);
+    require(!selection.ready(399,1000),"unrelated NPC response cannot authorize teleport");
+    selection.observe(right_npc.data(),4,160);
+    require(!selection.accepted,"truncated NPC response cannot authorize teleport");
+    selection.observe(right_npc.data(),right_npc.size(),200);
+    require(!selection.ready(399,250)&&selection.ready(399,300)&&!selection.ready(400,300),"matching NPC acknowledgement must settle before teleport");
+    selection.begin(399,100);const std::array<std::uint8_t,3> refused_npc{2,1,0};
+    selection.observe(refused_npc.data(),refused_npc.size(),200);
+    require(selection.rejected&&selection.error==1&&!selection.ready(399,1000),"server-refused NPC selection cannot send a teleport");
+    selection.begin(399,100);require(!selection.timed_out(5099)&&selection.timed_out(5100),"unanswered NPC selection stops without request spam");
+    require(character_identity_name([](std::size_t offset){return offset==0x110?std::wstring(L"bitwise"):std::wstring{};})==L"bitwise",
+      "valid base character name permits transfer when the separate user string is empty");
+    require(character_identity_name([](std::size_t offset){return offset==0x110?std::wstring(L"bitwise"):std::wstring(L"job_alias");})==L"bitwise",
+      "optional alias does not replace the stable character identity");
+    require(character_identity_name([](std::size_t offset){return offset==0x8C8?std::wstring(L"bitwise"):std::wstring{};})==L"bitwise",
+      "separate user name remains a fallback when the base name is unavailable");
+    require(character_identity_name([](std::size_t){return std::wstring{};}).empty(),"missing identity does not bypass the transfer guard");
+    transfer_arrival_gate arrival;
+    const point soldier_origin=outdoor_point(0x60A8,964.936f,1806.674f);
+    const point soldier_landing=outdoor_point(0x61A8,983,77);
+    require(distance(soldier_origin,soldier_landing)<800,"soldier hop starts inside the old premature-arrival radius");
+    require(!arrival.arrived(soldier_origin,soldier_landing,soldier_origin,true),"transfer cannot resume before world transition");
+    require(arrival.arrived(soldier_origin,soldier_landing,soldier_landing,true),"in-place soldier teleport resumes without a world reset packet");
+    require(!arrival.arrived(soldier_origin,soldier_landing,{soldier_landing.x+200,soldier_landing.z},true),"in-place transfer requires a tight matching landing");
+    require(!arrival.refusal_final(4999)&&arrival.refusal_final(5000),"refusal leaves a bounded window for actual short-transfer landing");
+    arrival.observe_reset();
+    require(!arrival.refusal_final(5000),"world reset retains the itinerary through loading despite an uncorrelated refusal");
+    require(!arrival.arrived(soldier_origin,soldier_landing,soldier_origin,true),"reset notification alone cannot accept the pre-teleport position");
+    require(arrival.arrived(soldier_origin,soldier_landing,soldier_landing,true),"fast soldier hop resumes after actual displacement");
+    require(!arrival.arrived(soldier_origin,soldier_landing,soldier_landing,false),"landing cannot resume while world is loading");
+    transfer_arrival_gate full_loading;full_loading.observe_reset();full_loading.observe_ready(false);
+    require(!full_loading.arrived(soldier_origin,soldier_landing,soldier_origin,true),"temporary HUD readiness cannot complete a soldier hop at its origin");
+    require(full_loading.arrived(soldier_origin,soldier_landing,soldier_landing,true),"full loading cycle resumes remaining itinerary");
+    require(!full_loading.arrived(soldier_origin,soldier_landing,{0,0},true),"unrelated landing does not resume a journey");
+    transfer_arrival_gate loading_without_reset;loading_without_reset.observe_ready(false);
+    require(!loading_without_reset.refusal_final(5000),"observed loading uses the overall transfer timeout");
+    require(!loading_without_reset.arrived(soldier_origin,soldier_landing,soldier_origin,true),"loading without displacement cannot claim a short transfer completed");
+    require(loading_without_reset.arrived(soldier_origin,soldier_landing,soldier_landing,true),"matching landing can resume when no reset event was observed");
+    require(!arrival.arrived(soldier_origin,soldier_landing,{std::numeric_limits<float>::quiet_NaN(),soldier_landing.z},true),"invalid post-transfer coordinates cannot resume navigation");
+    require(collision_traversal_limit>10&&collision_traversal_limit<100,"native traversal budget stays finite and retains native long-segment checks");
+    require(collision_result_clear(0)&&collision_result_clear(4)&&!collision_result_clear(0x20)&&
+      !collision_result_clear(1)&&!collision_result_clear(0x10000000),"exhausted native terrain walk cannot be accepted as a clear segment");
+    // Reproduce the embedded region manager's real offsets. +10 is a
+    // scalar, while +18 holds the tree head; node nil is +21 (hex).
+    std::array<std::uint8_t,64> manager_bytes{},head_bytes{},region_bytes{};
+    const std::uint32_t head_address=200,node_address=300,body_address=400;
+    const std::uint16_t loaded_region=0x5c87;
+    std::memcpy(manager_bytes.data()+0x18,&head_address,4);
+    std::memcpy(head_bytes.data()+4,&node_address,4);
+    head_bytes[0x21]=1;
+    std::memcpy(region_bytes.data()+0xC,&loaded_region,2);
+    std::memcpy(region_bytes.data()+0x14,&body_address,4);
+    std::memcpy(region_bytes.data(),&head_address,4);
+    std::memcpy(region_bytes.data()+8,&head_address,4);
+    unsigned region_reads=0;
+    auto region_read=[&](std::uint32_t address,std::size_t offset,auto& value) {
+      ++region_reads;
+      auto* bytes=address==100?&manager_bytes:address==200?&head_bytes:address==300?&region_bytes:nullptr;
+      if(!bytes||offset+sizeof(value)>bytes->size()) return false;
+      std::memcpy(&value,bytes->data()+offset,sizeof(value));return true;
+    };
+    require(loaded_region_body(100,loaded_region,region_read)==body_address,"loaded-region guard accounts for native this adjustment");
+    require(!loaded_region_body(100,loaded_region+1,region_read),"unloaded region cannot enter native resolution");
+    std::memcpy(region_bytes.data()+8,&node_address,4);region_reads=0;
+    require(!loaded_region_body(100,loaded_region+1,region_read)&&region_reads<=194,"cyclic region tree has bounded lookup");
+    unsigned reads=0,visits=0;
+    registry_node head;head.isnil=1;head.parent=2;
+    registry_node item;item.left=item.right=1;item.key=90;item.value=123;
+    auto read_registry=[&](std::uint32_t address,registry_node& out) {
+      ++reads;if(address==1) out=head;else if(address==2) out=item;else return false;return true;
+    };
+    auto visit_registry=[&](std::uint32_t key,std::uint32_t value) {++visits;require(key==90&&value==123,"registry snapshot layout");};
+    require(scan_registry(1,read_registry,visit_registry)&&reads==2&&visits==1,"bounded registry discovery");
+    reads=0;item.left=2;
+    require(!scan_registry(1,read_registry,visit_registry)&&reads==2,"cyclic registry cannot hang loading");
+    item.left=1;reads=0;
+    require(!scan_registry(1,read_registry,visit_registry,0)&&reads==1,"zero registry budget does not enter tree");
+    item.right=99;require(!scan_registry(1,read_registry,visit_registry),"unreadable registry branch rejected");
+    require(layout_for(0xFFB564)==&classic_map&&layout_for(0xFEDC0C)==&current_map&&!layout_for(0),"recognize both native map implementations");
+    require(current_map.viewport==0xA34C&&current_map.marker==0xA320&&current_map.scale==0xA36C&&
+      current_map.map_id==0x7B4&&current_map.refresh==0x6B0210,"current map has independent verified coordinate layout");
+    right_click_tracker clicks;click_point released;
+    clicks.down(300,200);clicks.up(300,200);
+    require(clicks.peek(released)&&clicks.pending(),"native hit-test can inspect a click without consuming it");
+    require(clicks.take(released)&&released.x==300&&released.y==200,"right click survives down/up between UI ticks");
+    require(!clicks.take(released),"right release consumed once");
+    clicks.down(300,200);clicks.up(310,200);require(!clicks.take(released),"right drag does not open destination menu");
+    clicks.down(300,200);clicks.reset();clicks.up(300,200);require(!clicks.take(released),"focus loss cancels pending click");
+    std::uint16_t region=0;float x=0,z=0;point mapped;
+    auto player=outdoor_point(0x5c87,1900,1910);
+    require(map_point(player,400,300,2,3,405,290,mapped),"map click inversion");
+    require(distance(mapped,{player.x+100,player.z+300})<0.01f,"map Y increases towards south");
+    require(region_point(mapped,region,x,z)&&region==0x5d88&&std::fabs(x-80)<0.01f&&std::fabs(z-290)<0.01f,"map click crosses region boundaries");
+    require(!map_point(player,0,0,0,1,5,5,mapped)&&!region_point({-1,0},region,x,z),"invalid map geometry rejected");
+    require(native_map_point(100,200,2,2,0,0,500,200,600,mapped)&&
+      region_point(mapped,region,x,z)&&region==0x5d88&&std::fabs(x-80)<0.01f&&std::fabs(z-80)<0.01f,
+      "native location placement formula produces exact region and local coordinates");
+    require(!native_map_point(100,200,2,2,0,0,0,200,600,mapped),"uninitialized native map height rejected");
+    // Forward 6FD470/6FCD80 projection: simple=(100,200), min=(-100,-300),
+    // scale=(2,4), image height=500; pixel=(100,375)+viewport+(truncated pan).
+    require(viewer_map_point({100,200,900,800},{-20.9f,30.9f},{2,4},-100,-300,500,180,605,mapped)&&
+      distance(mapped,{135*1920.f+1000,92*1920.f+2000})<0.01f,"new viewer inversion includes viewport, panning and unequal scales");
+    require(!viewer_map_point({100,200,900,800},{0,0},{2,4},0,0,500,950,605,mapped),"viewer rectangle uses right edge, not width");
+    require(!viewer_map_point({100,200,900,800},{std::numeric_limits<float>::infinity(),0},{2,4},0,0,500,180,605,mapped),"invalid viewer pan rejected before integer conversion");
+    auto guides=guide_samples({0,0},{{100,0},{100,300}},0);
+    require(guides.size()==4&&distance(guides[0].position,{45,0})<0.01f&&
+      distance(guides[1].position,{100,45})<0.01f,"guidance follows route corner without drawing through obstacle");
+    require(std::fabs(guides[0].yaw-1.57079632679f)<0.01f&&std::fabs(guides[1].yaw-3.14159265359f)<0.01f,"native ground-arrow yaw follows route direction");
+    guides=guide_samples({0,0},{{10000,0}},0);
+    require(guides.size()==guide_limit&&guides.back().position.x>2300&&guides.back().position.x<=guide_horizon,"route arrows extend beyond old 60m cap with bounded count");
+    require(guide_samples({0,0},{{0,0},{100,0}},2).empty(),"completed route produces no arrows");
+    require(choose_ferry(huang_he_ferries[0].source,huang_he_ferries[0].landing)==0,"east-bank journey selects northern ferry");
+    require(choose_ferry(huang_he_ferries[1].source,huang_he_ferries[1].landing)==1,"east-bank journey selects southern ferry");
+    require(choose_ferry(huang_he_ferries[2].source,huang_he_ferries[2].landing)==2,"west-bank return selects reverse northern link");
+    require(choose_ferry(huang_he_ferries[0].source,huang_he_ferries[1].source)==-1,"same-bank walk does not pay for a ferry");
+    require(choose_ferry({0,0},huang_he_ferries[0].landing)==-1,"unrelated continent cannot use Huang He ferry classifier");
+    std::vector<ferry_link> transfers{{1,10,{1000,1000},{50000,1000},0,100},
+      {2,11,{50100,1000},{100000,1000},0,100}};
+    auto hops=transfer_route({900,1000},{100100,1000},transfers);
+    require(hops==std::vector<int>({0,1}),"transfer graph preserves ordered multihop itinerary");
+    require(transfer_route({900,1000},{950,1000},transfers).empty(),"nearby walk does not use unnecessary transfers");
+    auto east=huang_he_ferries[0].source,west=huang_he_ferries[2].source;
+    for(unsigned i=0;i<24;++i) {
+      point middle{(east.x+west.x)/2,(east.z+west.z)/2};
+      if(choose_ferry(huang_he_ferries[0].source,middle)<0) east=middle;else west=middle;
+    }
+    require(distance(east,west)<100&&choose_ferry(east,west)>=0,"reproduce nearby points straddling ferry bank heuristic");
+    require(transfer_route(east,west,{huang_he_ferries.begin(),huang_he_ferries.end()}).empty(),"nearby bank boundary uses collision-checked walking rather than teleport");
+    require(transfer_route({900,1000},{200000,1000},transfers).empty(),"disconnected transfer graph does not invent an ocean walk");
+    require(transfer_condition_allowed(1,50,100,50)&&!transfer_condition_allowed(1,50,100,49)&&
+      !transfer_condition_allowed(1,50,100,101),"transfer level requirements include both endpoints");
+    require(!transfer_condition_allowed(7,1,1,98),"unknown conditional transfers fail closed");
+    require(layout_for(0xFDBB14)==&current_map,"fortress map derives from the verified modern input handler");
+    local_planner planner;planner.begin({0,0},{400,0});unsigned queries=0;
+    require(movement_pending(5000,0,4900),"healthy movement is not restarted at the old four-second deadline");
+    require(!movement_pending(5000,0,2900),"stalled movement becomes eligible for recovery after two seconds");
+    require(movement_pending(0x100,0xffffff00,0xffffff80),"movement progress timer handles tick wrap");
+    auto barrier=[&](point a,point b) {
+      ++queries;
+      if((a.x<200&&b.x>=200)||(b.x<200&&a.x>=200)) {
+        float t=(200-a.x)/(b.x-a.x);return std::fabs(a.z+t*(b.z-a.z))>=150;
+      }
+      return true;
+    };
+    planner.step(barrier,1);require(queries<=9,"local search obeys per-tick query bound");
+    for(int i=0;i<100&&!planner.done();++i) planner.step(barrier);
+    require(planner.done()&&planner.successful(),"local route detours around wall");
+    point last{0,0};for(auto next:planner.path()) {require(barrier(last,next),"no route segment cuts through wall");last=next;}
+    require(distance(last,{400,0})<0.01f,"detour reaches exact local destination");
+    auto long_wall=[](point a,point b) {
+      if((a.x<200&&b.x>=200)||(b.x<200&&a.x>=200)) {
+        const auto t=(200-a.x)/(b.x-a.x);return std::fabs(a.z+t*(b.z-a.z))>2000;
+      }
+      return true;
+    };
+    planner.begin({0,0},{400,0},100.f,0.f,true);
+    for(int i=0;i<10000&&!planner.done();++i) planner.step_queries(long_wall,4,[]{return true;});
+    require(planner.successful()&&distance(planner.path().back(),{400,0})<1,"wide fallback reaches a destination around a long wall");
+    point long_last{0,0};for(auto next:planner.path()) {require(long_wall(long_last,next),"wide fallback checks every wall detour segment");long_last=next;}
+    planner.begin({0,0},{400,0},100.f,0.f,true);
+    for(int i=0;i<4000&&!planner.done();++i) planner.step_queries([](point,point){return false;},4,[]{return true;});
+    require(!planner.successful(),"wide fallback cannot escape an enclosed start");
+    route_planner connected;connected.begin({0,0},{400,0});
+    for(unsigned i=0;i<100000&&!connected.done();++i) connected.step_queries(long_wall,4,[]{return true;});
+    require(connected.successful()&&distance(connected.path().back(),{400,0})<1,"connected search routes around a long wall without a fixed local frontier");
+    point connected_last{};for(auto next:connected.path()) {require(long_wall(connected_last,next),"connected route preserves collision clearance");connected_last=next;}
+    planner.begin({0,0},{400,0});planner.step([](point,point){return false;},4);
+    require(planner.done()&&!planner.successful(),"enclosed start does not invent route");
+    planner.begin({0,0},{10000,0});for(int i=0;i<100&&!planner.done();++i) planner.step([](point,point){return true;});
+    require(planner.done()&&planner.successful()&&planner.path().size()<20,"remote destination produces bounded local frontier");
+    const auto frontier=planner.path().back();local_planner continuation;continuation.begin(frontier,{10000,0});
+    for(int i=0;i<100&&!continuation.done();++i) continuation.step([](point,point){return true;});
+    require(continuation.successful()&&continuation.path().front().x>frontier.x&&
+      distance(frontier,continuation.path().front())<=300,"lookahead continuation joins the live frontier with a bounded segment");
+    planner.begin({0,0},{250,0});queries=0;
+    planner.step([&](point,point){++queries;return true;},1);
+    require(planner.successful()&&planner.path().size()==1&&queries==1,"nearby clear destination avoids unnecessary grid waypoints");
+    auto narrow_gap=[](point a,point b) {
+      for(unsigned i=0;i<=100;++i) {
+        const float t=i/100.f,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+        if(x>140&&x<260&&(z<40||z>60)) return false;
+      }
+      return true;
+    };
+    planner.begin({0,0},{400,0});
+    for(int i=0;i<100&&!planner.done();++i) planner.step(narrow_gap);
+    require(!planner.successful()||distance(planner.path().back(),{400,0})>25,"coarse grid cannot invent a route through a narrow opening");
+    planner.begin({0,0},{400,0},50.f);
+    for(int i=0;i<100&&!planner.done();++i) planner.step(narrow_gap);
+    require(planner.successful()&&distance(planner.path().back(),{400,0})<0.01f,"finer recovery grid finds an opening missed by coarse search");
+    point gap_last{0,0};for(auto next:planner.path()) {require(narrow_gap(gap_last,next),"fine recovery path preserves obstacle clearance");gap_last=next;}
+    const point npc_goal{250,0};unsigned npc_queries=0;
+    auto occupied_npc=[&](point a,point b) {
+      ++npc_queries;
+      for(unsigned i=0;i<=100;++i) {
+        const float t=i/100.f;point p{a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t};
+        if(distance(p,npc_goal)<40) return false;
+      }
+      return true;
+    };
+    planner.begin({0,0},npc_goal,100.f,100.f);planner.step(occupied_npc,1);
+    require(planner.successful()&&planner.path().size()==1&&npc_queries==1&&
+      distance(planner.path().back(),npc_goal)>=99&&distance(planner.path().back(),npc_goal)<=101,
+      "NPC approach ends at a reachable interaction distance without probing its occupied centre");
+    require(occupied_npc({0,0},planner.path().back()),"NPC approach segment remains collision checked");
+    planner.begin({0,0},npc_goal,100.f,100.f);
+    for(unsigned i=0;i<100&&!planner.done();++i) planner.step([](point,point){return false;});
+    require(!planner.successful(),"NPC approach radius cannot bypass an enclosing obstacle");
+    failed_approaches failures;failures.add({0,0},{250,0},100);
+    require(failures.blocks({5,0},{245,0},101)&&!failures.blocks({0,0},{0,100},101),"recovery remembers failed approach without banning lateral escape");
+    require(!failures.blocks({250,0},{0,0},101)&&!failures.blocks({0,0},{250,0},15100),"failed approaches are directional and expire");
+    planner.begin({0,0},{250,0},50.f);
+    for(unsigned i=0;i<100&&!planner.done();++i) planner.step([&](point a,point b){return !failures.blocks(a,b,200);});
+    require(planner.successful()&&planner.path().size()>1,"stalled direct command is not immediately chosen again");
+    point recovery_last{0,0};for(auto next:planner.path()) {require(!failures.blocks(recovery_last,next,200),"recovery path avoids remembered failed command");recovery_last=next;}
+    failures.clear();require(!failures.blocks({0,0},{250,0},201),"new journey drops stale failed approaches");
+    failures.add({0,0},{250,0},0xfffffff0);
+    require(failures.blocks({1,0},{249,0},0x20,100,2.f)&&
+      !failures.blocks({0,0},{250,0},0x54,100,2.f),"brief rejected-segment reuse expires correctly across tick wrap");
+    require(!failures.blocks({3,0},{250,0},0x20,100,2.f)&&
+      !failures.blocks({250,0},{0,0},0x20,100,2.f),"brief rejection reuse cannot ban a different or reversed approach");
+    // A U-shaped enclosure opens behind the character: valid routing must
+    // initially increase distance from the goal rather than push at its front.
+    auto enclosure=[](point a,point b) {
+      for(unsigned i=0;i<=200;++i) {
+        float t=i/200.f,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+        if((x>=-100&&x<=200&&std::fabs(std::fabs(z)-150)<10)||
+           (std::fabs(x-200)<10&&z>=-150&&z<=150)) return false;
+      }
+      return true;
+    };
+    planner.begin({0,0},{400,0});
+    for(unsigned i=0;i<100&&!planner.done();++i) planner.step(enclosure);
+    require(planner.successful(),"search can escape an enclosure through its rear opening");
+    point wall_last{0,0};bool moved_back=false;
+    for(auto next:planner.path()) {require(enclosure(wall_last,next),"enclosure route does not clip walls or corners");moved_back|=next.x<0;wall_last=next;}
+    require(moved_back&&distance(wall_last,{400,0})<0.01f,"enclosure escape moves away from goal before reaching it");
+    local_planner sliced;sliced.begin({0,0},{400,0});unsigned sliced_queries=0;
+    sliced.step_queries([&](point a,point b){++sliced_queries;return barrier(a,b);},0,[]{return true;});
+    require(sliced_queries==0,"empty search slice cannot issue a collision query");
+    for(unsigned i=0;i<1000&&!sliced.done();++i) {
+      const auto before=sliced_queries;
+      sliced.step_queries([&](point a,point b){++sliced_queries;return barrier(a,b);},3,[]{return true;});
+      require(sliced_queries-before<=3,"resumable neighbour expansion respects the segment-query budget");
+    }
+    require(sliced.successful()&&distance(sliced.path().back(),{400,0})<1,"query-limited slices finish a wall detour without losing pending neighbours");
+    sliced.begin({0,0},{400,0});unsigned clock=0;
+    sliced.step_queries([&](point a,point b){clock+=3;return barrier(a,b);},4,[&]{return clock<2;});
+    require(clock==3&&sliced.query_count()==1,"elapsed-work deadline yields before another expensive query");
+    for(unsigned i=0;i<1000&&!sliced.done();++i) sliced.step_queries(barrier,2,[]{return true;});
+    require(sliced.successful(),"search resumes after elapsed-work interruption");
+    local_planner deterministic;deterministic.begin({0,0},{400,0});
+    while(!deterministic.done()) deterministic.step(barrier,1);
+    require(deterministic.path().size()==sliced.path().size(),"heap ordering is independent of query slice boundaries");
+    for(unsigned i=0;i<sliced.path().size();++i)
+      require(distance(deterministic.path()[i],sliced.path()[i])<.01f,"resumed decrease-key operations preserve deterministic route choice");
+    require(sliced.open_comparisons()<sliced.expansions()*1089,"ordered open set avoids scanning every grid slot per expansion");
+    const auto old_comparisons=sliced.open_comparisons();sliced.begin({0,0},{250,0});
+    require(old_comparisons>0&&sliced.open_comparisons()==0,"new searches reset heap state and diagnostics");
+    planner.begin({0,0},{400,0});
+    for(unsigned i=0;i<100&&!planner.done();++i) planner.step(narrow_gap,1);
+    require(planner.requested_refinement()&&planner.expansions()<40,"blocked coarse search refines before exhausting its full expansion allowance");
+    planner.begin({0,0},{10000,0},50.f);
+    for(unsigned i=0;i<1000&&!planner.done();++i) planner.step_queries([](point,point){return true;},4,[]{return true;});
+    require(planner.successful()&&distance({0,0},planner.path().back())>=500,"fine grid retains enough physical coverage to produce the ordinary frontier");
+    require(passed_waypoint({120,10},{0,0},{100,0})&&!passed_waypoint({80,0},{0,0},{100,0})&&
+      !passed_waypoint({120,90},{0,0},{100,0})&&!passed_waypoint({100,0},{100,0},{100,0}),"waypoint projection handles overshoot without accepting lateral or degenerate crossings");
+    const std::vector<point> dense{{50,0},{100,0},{150,0},{200,0},{250,0},{300,0},{350,0},{400,0}};
+    unsigned look_queries=0;
+    auto look=route_lookahead({0,0},dense,0,[&](point,point){++look_queries;return true;},3);
+    require(look.checked&&look.index==5&&look_queries<=3,"lookahead crosses multiple fine-grid waypoints within the validated segment limit");
+    look_queries=0;look=route_lookahead({0,0},dense,0,[&](point,point){++look_queries;return false;},3);
+    require(!look.checked&&look.index==0&&look_queries==3,"blocked shortcut candidates neither advance route nor exceed query cap");
+    look=route_lookahead({0,0},{{100,0},{200,200},{400,200}},0,enclosure,3);
+    require(!look.checked&&look.index==0,"lookahead cannot cut through an enclosure wall");
+    route_planner coarse_connected;coarse_connected.begin({0,0},{400,0},75.f);
+    for(unsigned i=0;i<100000&&!coarse_connected.done();++i) coarse_connected.step_queries(long_wall,4,[]{return true;});
+    require(coarse_connected.successful()&&distance(coarse_connected.path().back(),{400,0})<1&&
+      coarse_connected.expansions()<connected.expansions(),"75-unit spacing expands fewer nodes than 50-unit spacing on long detours");
+    point coarse_last{};for(auto next:coarse_connected.path()) {require(long_wall(coarse_last,next),"75-unit route preserves obstacle clearance");coarse_last=next;}
+    route_planner gap_smoothed;gap_smoothed.begin({0,0},{400,0},50.f);
+    for(unsigned i=0;i<10000&&!gap_smoothed.done();++i) gap_smoothed.step_queries(narrow_gap,4,[]{return true;});
+    require(gap_smoothed.successful()&&distance(gap_smoothed.path().back(),{400,0})<1,"smoothed planner navigates narrow passages");
+    point sgap_last{};for(auto next:gap_smoothed.path()) {require(narrow_gap(sgap_last,next),"smoothed narrow-passage route preserves clearance");sgap_last=next;}
+    route_planner enc_smoothed;enc_smoothed.begin({0,0},{400,0},50.f);
+    for(unsigned i=0;i<10000&&!enc_smoothed.done();++i) enc_smoothed.step_queries(enclosure,4,[]{return true;});
+    require(enc_smoothed.successful()&&distance(enc_smoothed.path().back(),{400,0})<1,"smoothed planner escapes U-enclosure");
+    point senc_last{};for(auto next:enc_smoothed.path()) {require(enclosure(senc_last,next),"smoothed enclosure route preserves clearance");senc_last=next;}
+    auto corner_box=[](point a,point b) {
+      for(unsigned i=0;i<=100;++i) {
+        const float t=i/100.f,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+        if(x>=25.f&&x<=200.f&&z>=25.f&&z<=200.f) return false;
+      }
+      return true;
+    };
+    auto seg_point_dist=[](point a,point b,point c) {
+      const float dx=b.x-a.x,dz=b.z-a.z,len2=dx*dx+dz*dz;
+      const float t=len2>0.f?std::clamp(((c.x-a.x)*dx+(c.z-a.z)*dz)/len2,0.f,1.f):0.f;
+      return distance({a.x+t*dx,a.z+t*dz},c);
+    };
+    route_planner corner_plan;corner_plan.begin({0,0},{250,250},50.f);
+    for(unsigned i=0;i<10000&&!corner_plan.done();++i) corner_plan.step_queries(corner_box,4,[]{return true;});
+    require(corner_plan.successful()&&distance(corner_plan.path().back(),{250,250})<1,"corner-clearance planner reaches goal around 90-degree box");
+    point c_prev{};float min_corner_gap=1e6f;
+    for(auto next:corner_plan.path()) {
+      require(corner_box(c_prev,next),"corner-clearance path does not intersect obstacle");
+      min_corner_gap=std::min(min_corner_gap,seg_point_dist(c_prev,next,{200,25}));
+      min_corner_gap=std::min(min_corner_gap,seg_point_dist(c_prev,next,{25,200}));
+      c_prev=next;
+    }
+    require(min_corner_gap>=15.f,"planner avoids hugging 90-degree obstacle corners");
+    auto pinch_corner=[](point a,point b) {
+      for(unsigned i=0;i<=100;++i) {
+        const float t=i/100.f,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+        if((x>=25.f&&x<=35.f&&z>=-120.f&&z<=20.f)||(z>=25.f&&z<=35.f&&x>=-120.f&&x<=20.f)) return false;
+      }
+      return true;
+    };
+    route_planner pinch_plan;pinch_plan.begin({0,0},{100,100},50.f);
+    for(unsigned i=0;i<10000&&!pinch_plan.done();++i) pinch_plan.step_queries(pinch_corner,4,[]{return true;});
+    require(pinch_plan.successful(),"planner routes cleanly around diagonal corner pinch");
+    point p_prev{};
+    for(auto next:pinch_plan.path()) {
+      require(pinch_corner(p_prev,next),"pinch-avoidance route clears walls");
+      require(!(p_prev.x<25.f&&p_prev.z<25.f&&next.x>25.f&&next.z>25.f),"planner rejects diagonal corner-cutting across blocked cardinals");
+      p_prev=next;
+    }
+    route_planner open_unbounded,open_sliced;
+    open_unbounded.begin({0,0},{900,0},50.f);
+    open_unbounded.step_queries([](point,point){return true;},100000,[]{return true;});
+    require(open_unbounded.successful()&&open_unbounded.path().size()<=4,"resumable post-smoothing collapses open corridor into bounded long chords");
+    point op_prev{};
+    for(auto next:open_unbounded.path()) {
+      require(distance(op_prev,next)<=305.f,"smoothed chord stays within native segment query limit");
+      op_prev=next;
+    }
+    open_sliced.begin({0,0},{900,0},50.f);
+    for(unsigned guard=0;guard<100000&&!open_sliced.done();++guard) {
+      const auto before=open_sliced.query_count();
+      unsigned allow_calls=0;
+      open_sliced.step_queries([](point,point){return true;},1,[&]{return allow_calls++==0;});
+      require(open_sliced.query_count()-before<=1,"resumable smoothing respects single-query budget");
+    }
+    require(open_sliced.done()&&open_sliced.successful()&&open_sliced.path().size()==open_unbounded.path().size(),"sliced smoothing matches unbounded smoothing");
+    for(std::size_t i=0;i<open_sliced.path().size();++i)
+      require(distance(open_sliced.path()[i],open_unbounded.path()[i])<.01f,"sliced smoothing produces identical waypoints");
+    route_planner clock_sliced;clock_sliced.begin({0,0},{900,0},50.f);
+    unsigned slice_clock=0;
+    clock_sliced.step_queries([&](point,point){slice_clock+=3;return true;},8,[&]{return slice_clock<2;});
+    require(slice_clock==3&&clock_sliced.query_count()==1,"route_planner elapsed-work deadline yields after one expensive query");
+    for(unsigned guard=0;guard<100000&&!clock_sliced.done();++guard) clock_sliced.step_queries([](point,point){return true;},4,[]{return true;});
+    require(clock_sliced.done()&&clock_sliced.successful()&&clock_sliced.path().size()==open_unbounded.path().size(),"clock-interrupted route_planner finishes smoothing identically");
+    failures.clear();failures.add_stalled({0,0},{250,0},100);
+    require(failures.blocks({0,0},{50,0},200)&&failures.blocks({0,0},{90,0},200)&&failures.blocks({0,0},{250,0},200),
+      "stalled-command memory blocks short recovery probes along the failed ray");
+    require(!failures.blocks({0,0},{0,50},200)&&!failures.blocks({0,0},{0,100},200),
+      "stalled-command memory leaves lateral escape steps unblocked");
+    require(!command_stalled(340,100,100,false,false),"command_stalled respects initial RTT grace window");
+    require(command_stalled(450,100,440,false,true),"command_stalled reacts immediately when native movement drops to zero");
+    require(!command_stalled(800,100,750,false,false)&&command_stalled(950,100,940,false,false),
+      "command_stalled flags non-starting commands after 850ms");
+    require(command_stalled(1700,100,100,true,true),"command_stalled flags prolonged lack of progress while moving");
+    require(!command_stalled(0x50,0xffffff80u,0xffffff80u,true,true)&&command_stalled(0x180,0xfffffff0u,0xfffffff0u,false,true),
+      "command_stalled handles tick wraparound");
+    route_planner wall_avoidance;
+    wall_avoidance.begin({0.f,5.f},{400.f,55.f},50.f);
+    wall_avoidance.step_queries([&](point a,point b) {
+      for(int s=0;s<=8;++s) {
+        const float t=float(s)/8.f;
+        if(a.z+(b.z-a.z)*t<=0.f) return false;
+      }
+      return true;
+    },4096u,[](){return true;});
+    require(wall_avoidance.done()&&wall_avoidance.successful()&&!wall_avoidance.path().empty()&&
+      wall_avoidance.path().front().z>10.f,
+      "route_planner steps away from adjacent walls instead of scraping along walls");
+    route_planner bridge_planner;
+    bridge_planner.begin({0.f,0.f},{350.f,0.f},50.f,0.f,false,0.f);
+    bridge_planner.step_queries_3d([&](point a,float from_y,point b,float& out_y) {
+      const float min_x=std::min(a.x,b.x),max_x=std::max(a.x,b.x);
+      const float max_abs_z=std::max(std::abs(a.z),std::abs(b.z));
+      if(max_x>=140.f&&min_x<=260.f&&max_abs_z<=1500.f&&from_y<15.f) return false;
+      if(b.x>=60.f&&b.x<=140.f&&std::abs(b.z)<=40.f) out_y=25.f;
+      else out_y=(b.x>=140.f&&b.x<=260.f&&from_y>=15.f)?25.f:0.f;
+      return true;
+    },4096u,[](){return true;});
+    require(bridge_planner.done()&&bridge_planner.successful()&&bridge_planner.expansions()<30,
+      "step_queries_3d propagates bridge ramp height across lower-terrain moats");
+    auto town_clear3d=[](point a,float,point b,float& out_y) {
+      out_y=0.f;
+      for(int s=0;s<=100;++s) {
+        const float t=float(s)/100.f,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+        if(std::abs(x)<=420.f&&std::abs(z)<=420.f) {
+          if(std::abs(x)>=380.f||z>=380.f) return false;
+          if(z<=-380.f&&std::abs(x)>60.f) return false;
+        }
+      }
+      return true;
+    };
+    const point remote_goal{2000.f,-10000.f};
+    auto window1=[](point p) {return std::abs(p.x)<=3000.f&&std::abs(p.z)<=3000.f;};
+    route_planner streamed;
+    streamed.begin({0.f,0.f},remote_goal,75.f,0.f,true,0.f);
+    streamed.step_queries_3d(town_clear3d,8192u,[](){return true;},window1);
+    require(streamed.done()&&streamed.successful()&&streamed.partial()&&
+      distance({0.f,0.f},streamed.path().back())>2500.f&&streamed.expansions()<300,
+      "planner exits walled town toward distant goal and stops at loaded region frontier");
+    std::vector<point> stitched=streamed.path();
+    auto window2=[](point p) {return std::abs(p.x)<=3000.f&&p.z>=-7000.f&&p.z<=3000.f;};
+    require(!window1(streamed.blocked_frontier())&&window2(streamed.blocked_frontier()),
+      "frontier probe identifies the newly streamed continuation region");
+    streamed.begin(stitched.back(),remote_goal,75.f,0.f,true,streamed.endpoint_height());
+    streamed.step_queries_3d(town_clear3d,8192u,[](){return true;},window2);
+    require(streamed.done()&&streamed.successful()&&streamed.partial(),
+      "first streaming continuation advances cleanly to the next loaded frontier");
+    stitched.insert(stitched.end(),streamed.path().begin(),streamed.path().end());
+    auto window3=[](point p) {return std::abs(p.x)<=3000.f&&p.z>=-11000.f&&p.z<=3000.f;};
+    streamed.begin(stitched.back(),remote_goal,75.f,0.f,true,streamed.endpoint_height());
+    streamed.step_queries_3d(town_clear3d,8192u,[](){return true;},window3);
+    require(streamed.done()&&streamed.successful()&&!streamed.partial()&&
+      !streamed.path().empty()&&distance(streamed.path().back(),remote_goal)<1.f,
+      "final streaming continuation reaches the remote goal cleanly");
+    stitched.insert(stitched.end(),streamed.path().begin(),streamed.path().end());
+    point prev_stitched{0.f,0.f};
+    for(auto next:stitched) {
+      float dummy_y=0.f;
+      require(town_clear3d(prev_stitched,0.f,next,dummy_y),"stitched streaming path preserves wall/gate clearance");
+      prev_stitched=next;
+    }
+    route_planner enclosed_unloaded;
+    enclosed_unloaded.begin({0.f,0.f},remote_goal,75.f,0.f,true,0.f);
+    enclosed_unloaded.step_queries_3d([](point a,float,point b,float& out_y) {
+      out_y=0.f;
+      return std::abs(b.x)<120.f&&std::abs(b.z)<120.f&&std::abs(a.x)<120.f&&std::abs(a.z)<120.f;
+    },4096u,[](){return true;},window1);
+    require(enclosed_unloaded.done()&&!enclosed_unloaded.successful()&&
+      !enclosed_unloaded.partial()&&!enclosed_unloaded.touched_unloaded(),
+      "enclosed start still fails immediately without touching unloaded frontier logic");
+    route_planner barrier_unloaded;
+    barrier_unloaded.begin({0.f,0.f},{10000.f,0.f},75.f,0.f,true,0.f);
+    barrier_unloaded.step_queries_3d([](point a,float,point b,float& out_y) {
+      out_y=0.f;
+      const float min_x=std::min(a.x,b.x),max_x=std::max(a.x,b.x);
+      return !(max_x>=280.f&&min_x<=320.f);
+    },16384u,[](){return true;},[](point p){return std::abs(p.x)<=1000.f&&std::abs(p.z)<=1000.f;});
+    require(barrier_unloaded.done()&&!barrier_unloaded.successful()&&!barrier_unloaded.partial(),
+      "planner behind goalward barrier does not escape through unrelated N/S/W unloaded borders");
+    std::puts("PASS map navigation: message clicks, focus/drag rejection, coordinate inversion, bounded detours and unreachable routes");
   }
   auto until(const std::atomic<bool> &flag) -> void {
     const auto start = GetTickCount();
@@ -72,6 +549,31 @@ namespace {
     CloseHandle(locked);
     require(config::load() && config::data().net.max_entries == 37,
             "failed replacement preserves previous config contents");
+
+    const auto saved_tracker = config::data().inventory_search;
+    config::data().inventory_search.tools_collapsed = true;
+    config::data().inventory_search.last_tools_page = 3;
+    config::data().inventory_search.show_supply_tracker = false;
+    config::data().inventory_search.tracker_x = 123;
+    config::data().inventory_search.tracker_y = 456;
+    config::data().inventory_search.supplies[0] = {42565, 123};
+    config::data().inventory_search.supplies[5] = {42, 65535};
+    config::mark_dirty();
+    require(config::save(), "supply settings save");
+    config::data().inventory_search.supplies = {};
+    config::data().inventory_search.tools_collapsed = false;
+    config::data().inventory_search.last_tools_page = 1;
+    config::data().inventory_search.show_supply_tracker = true;
+    config::data().inventory_search.tracker_x = -1;
+    config::data().inventory_search.tracker_y = -1;
+    require(config::load() && config::data().inventory_search.tools_collapsed &&
+      config::data().inventory_search.last_tools_page == 3 && !config::data().inventory_search.show_supply_tracker &&
+      config::data().inventory_search.tracker_x == 123 && config::data().inventory_search.tracker_y == 456 &&
+      config::data().inventory_search.supplies[0].ref == 42565 &&
+      config::data().inventory_search.supplies[0].minimum == 123 &&
+      config::data().inventory_search.supplies[5].ref == 42 &&
+      config::data().inventory_search.supplies[5].minimum == 65535, "supply IDs, thresholds, tracker visibility and position persist across config reload");
+    config::data().inventory_search = saved_tracker;
 
     std::atomic<bool> done{false}, failed{false};
     std::thread reader([&] {
@@ -710,6 +1212,7 @@ namespace {
     void* unaligned_ptr = reinterpret_cast<void*>(0x00401003);
     require(is_aligned_ptr(aligned_ptr, 4), "0x00401000 is 4-byte aligned");
     require(!is_aligned_ptr(unaligned_ptr, 4), "0x00401003 is not 4-byte aligned");
+    require(!is_aligned_ptr(aligned_ptr, 0) && !is_aligned_ptr(aligned_ptr, 3), "invalid alignments are rejected");
 
     // 2. is_game_ptr
     require(!is_game_ptr(nullptr), "null is not game ptr");
@@ -723,6 +1226,17 @@ namespace {
     require(!is_valid_ptr(reinterpret_cast<void*>(0x80000000)), "0x80000000 is not valid ptr (kernel space)");
     require(!is_valid_ptr(reinterpret_cast<void*>(0x00401003), 4), "0x00401003 is not valid ptr (unaligned 4-byte)");
     require(is_valid_ptr(reinterpret_cast<void*>(0x00401000), 4), "0x00401000 is valid ptr (valid address + 4-byte aligned)");
+    require(!is_valid_ptr(aligned_ptr, 0) && !is_valid_ptr(aligned_ptr, 3), "invalid pointer alignments are rejected");
+
+    auto* page = VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    require(page != nullptr, "memory protection fixture allocation");
+    require(is_readable_ptr(page) && !is_code_ptr(page), "data pages are readable but not executable");
+    DWORD old_protection = 0;
+    require(VirtualProtect(page, 4096, PAGE_EXECUTE_READ, &old_protection) != 0, "executable fixture protection");
+    require(is_readable_ptr(page) && is_code_ptr(page), "executable readable pages are recognized");
+    require(VirtualProtect(page, 4096, PAGE_NOACCESS, &old_protection) != 0, "inaccessible fixture protection");
+    require(!is_readable_ptr(page) && !is_code_ptr(page), "inaccessible pages are rejected");
+    VirtualFree(page, 0, MEM_RELEASE);
 
     // 4. safe_read
     int test_val = 12345;
@@ -1111,6 +1625,937 @@ namespace ext_client::utils {
   auto log_msg(const char *, ...) -> void {}
 } // namespace ext_client::utils
 
+
+static void check_exception_diagnostics() {
+  namespace diag = ext_client::utils::exception_diagnostics;
+  char root[MAX_PATH]{}, path[MAX_PATH]{};
+  require(GetTempPathA(MAX_PATH, root) && GetTempFileNameA(root, "veh", 0, path), "diagnostic temporary file");
+  diag::initialize(GetModuleHandleA(nullptr), path);
+  require(diag::output != INVALID_HANDLE_VALUE, "diagnostic file opened");
+  DWORD value = 0;
+  require(!diag::read(nullptr, &value, sizeof(value)), "null memory probe does not fault");
+  auto* inaccessible = VirtualAlloc(nullptr, 4096, MEM_RESERVE | MEM_COMMIT, PAGE_NOACCESS);
+  require(inaccessible && !diag::read(inaccessible, &value, sizeof(value)), "inaccessible probe does not fault");
+  require(diag::executable(reinterpret_cast<std::uintptr_t>(&check_exception_diagnostics)), "executable classification");
+  CONTEXT context{};
+  RtlCaptureContext(&context);
+  context.Eip = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(&check_exception_diagnostics));
+  DWORD stack[128]{};
+  stack[0] = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(stack)); // Broken cyclic EBP chain.
+  stack[1] = context.Eip;
+  context.Esp = context.Ebp = stack[0];
+  EXCEPTION_RECORD exception{};
+  exception.ExceptionCode = EXCEPTION_ACCESS_VIOLATION;
+  exception.ExceptionAddress = reinterpret_cast<void*>(context.Eip);
+  exception.NumberParameters = 2;
+  exception.ExceptionInformation[1] = reinterpret_cast<ULONG_PTR>(inaccessible);
+  EXCEPTION_POINTERS pointers{&exception, &context};
+  diag::report(&pointers);
+  for (unsigned i = 0; i < 3; ++i) diag::report(&pointers);
+  const auto before = GetFileSize(diag::output, nullptr);
+  InterlockedExchange(&diag::busy, 1);
+  diag::report(&pointers);
+  require(GetFileSize(diag::output, nullptr) == before, "reentrant capture skips without waiting");
+  InterlockedExchange(&diag::busy, 0);
+  context.Esp = context.Ebp = reinterpret_cast<DWORD>(inaccessible);
+  exception.ExceptionInformation[0] = 8; // distinct execute-fault signature
+  diag::report(&pointers);
+  diag::shutdown();
+  require(VirtualFree(inaccessible, 0, MEM_RELEASE), "diagnostic page freed");
+  const HANDLE input = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  require(input != INVALID_HANDLE_VALUE, "diagnostic report readable");
+  char captured[32768]{};
+  DWORD bytes = 0;
+  require(ReadFile(input, captured, sizeof(captured)-1, &bytes, nullptr) && bytes > 0, "diagnostic report persisted");
+  CloseHandle(input);
+  DeleteFileA(path);
+  require(std::strstr(captured, "RVA=") && std::strstr(captured, "PETime=") && std::strstr(captured, "InstructionBytes"), "module fingerprint and instruction bytes");
+  require(std::strstr(captured, "EBPFrame[0]") && !std::strstr(captured, "EBPFrame[1]"), "cyclic EBP chain bounded");
+  require(std::strstr(captured, "StackCandidate[0]") && std::strstr(captured, "Stack+000"), "raw stack and labelled candidates");
+  require(std::strstr(captured, "Total=4") && std::strstr(captured, "Access=execute"), "duplicate suppression and distinct access type");
+  std::puts("PASS exception diagnostics: persisted module/RVA/PE identity, registers, bytes, bounded stack, invalid probes and recursion/duplicate guards");
+}
+
+static void check_display_utilities() {
+  ext_client::utils::refresh_gate refresh;
+  require(refresh.ready(0), "first refresh at zero time");
+  require(!refresh.ready(249) && refresh.ready(250), "exact refresh boundary");
+  require(refresh.ready(251, true) && !refresh.ready(252), "forced refresh restarts interval");
+  refresh.invalidate();
+  require(refresh.ready(252), "invalidation refreshes immediately");
+  require(refresh.ready(1), "clock rollback refreshes instead of keeping stale data");
+  ext_client::utils::refresh_gate simulated_frames;
+  unsigned refreshes = 0;
+  for (unsigned frame = 0; frame < 1000; ++frame) refreshes += simulated_frames.ready(frame*16);
+  require(refreshes == 63, "250ms gate bounds rebuilds across 1000 frames");
+  using ext_client::utils::string::format_thousands;
+  require(format_thousands(0) == "0" && format_thousands(999) == "999", "small numbers");
+  require(format_thousands(1000) == "1,000" && format_thousands(-1000) == "-1,000", "signed grouping");
+  require(format_thousands(std::numeric_limits<std::int64_t>::min()) == "-9,223,372,036,854,775,808", "signed minimum avoids negation overflow");
+  require(format_thousands(std::numeric_limits<std::uint64_t>::max()) == "18,446,744,073,709,551,615", "maximum game currency");
+  std::puts("PASS display utilities: refresh boundaries, invalidation, forced refresh, rebuild bound and signed/unsigned grouping");
+}
+
+static void check_location_history() {
+  using ext_client::plugins::title::location_history;
+  location_history history;
+  const std::string green = "green.ddj", red = "red.ddj";
+  auto entry = history.observe(L"Alpha", "eu.ddj", green, 100);
+  require(entry.flag == "eu.ddj" && entry.ping == green, "initial location and measured ping");
+  const std::string missing, new_flag = "us.ddj";
+  require(history.flag_for(L"Alpha", missing) == "eu.ddj", "missing flag resolves without rewriting history");
+  require(history.flag_for(L"Alpha", new_flag) == new_flag, "new native location takes precedence over cached flag");
+  require(history.flag_for(L"Beta", missing).empty(), "flag lookup is isolated by server name");
+  entry = history.observe(L"Alpha", {}, location_history::pending_ping, 200);
+  require(entry.flag == "eu.ddj" && entry.ping == green, "list rebuild retains recent indicators");
+  entry = history.observe(L"Beta", {}, location_history::pending_ping, 300);
+  require(entry.flag.empty() && entry.ping == location_history::pending_ping, "new server never inherits another server's flag or ping");
+  entry = history.observe(L"Alpha", {}, red, 400);
+  require(entry.flag == "eu.ddj" && entry.ping == red, "real degraded ping replaces cached green immediately");
+  entry = history.observe(L"Alpha", {}, location_history::pending_ping, 10400);
+  require(entry.ping == location_history::pending_ping, "pending data expires instead of keeping a stale healthy ping");
+  entry = history.observe(L"Alpha", {}, location_history::pending_ping, 10401);
+  require(entry.ping == location_history::pending_ping, "repeated pending refreshes cannot renew stale results");
+  entry = history.observe(L"Alpha", "us.ddj", location_history::pending_ping, 10500);
+  require(entry.flag == "us.ddj" && entry.ping == location_history::pending_ping, "new location invalidates previous ping");
+  entry = history.observe(L"Gamma", "eu.ddj", location_history::pending_ping, 1);
+  require(entry.ping == location_history::pending_ping, "a new location at startup explicitly displays pending");
+  history.observe(L"Alpha", "us.ddj", green, 11000);
+  entry = history.observe(L"Alpha", {}, location_history::pending_ping, 1);
+  require(entry.ping == location_history::pending_ping, "clock rollback does not extend cached ping lifetime");
+  history.reset();
+  entry = history.observe(L"Alpha", {}, location_history::pending_ping, 12000);
+  require(entry.flag.empty() && entry.ping != green, "new title session discards previous server observations");
+  require(history.observe(L"", "eu.ddj", green, 0).flag.empty(), "unnamed row cannot populate history");
+  std::puts("PASS location history: list rebuilds, independent servers, fresh degraded results, bounded pending lifetime and session reset");
+}
+
+static void check_skill_grid() {
+  using skill = c_skill_manager::s_skill_details;
+  std::vector<skill> skills(8);
+  for (auto& value : skills) { value.mastery_id = 514; value.branch_index = 1; value.slot_index = 2; }
+  skills[0].level = 3;
+  skills[1].level = 7;
+  skills[2].level = 7; // Equal levels retain the first occurrence, as before.
+  skills[3].mastery_id = 514u << 16; skills[3].branch_index = 3; skills[3].slot_index = 11;
+  skills[4].mastery_id = 518; skills[4].level = 99;
+  skills[5].branch_index = -1;
+  skills[6].branch_index = 64;
+  skills[7].slot_index = 12;
+  render::skill_grid grid(skills, 514, 2);
+  require(grid.rows() == 4 && grid.columns(0) == 8 && grid.columns(3) == 12, "native minimum columns and extended rows/columns");
+  require(grid.cell(1, 2) == &skills[1] && grid.cell(0, 0) == nullptr, "highest level, stable ties and empty cells");
+  require(grid.cell(3, 11) == &skills[3], "packed mastery IDs resolve to the same grid");
+  // Compare every indexed cell against the previous full-scan selection rule.
+  for (int row = 0; row < grid.rows(); ++row) for (int column = 0; column < grid.columns(row); ++column) {
+    const skill* expected = nullptr;
+    for (const auto& candidate : skills) {
+      const auto mastery = candidate.mastery_id > 0xffff ? candidate.mastery_id >> 16 : candidate.mastery_id;
+      if (mastery == 514 && candidate.branch_index == row && candidate.slot_index == column &&
+          (!expected || candidate.level > expected->level)) expected = &candidate;
+    }
+    require(grid.cell(row, column) == expected, "indexed lookup matches previous rendering semantics");
+  }
+  require(render::skill_grid({}, 514, 100).rows() == 64, "native row counts remain bounded");
+  require(render::skill_grid(skills, 0, 0).rows() == 0, "no selected mastery produces an empty tree");
+  std::puts("PASS skill grid: indexed selection matches full scans, packed IDs, duplicate levels, invalid coordinates and bounded rows");
+}
+
+static unsigned probe_virtual_calls = 0;
+static void probe_virtual_trap() { ++probe_virtual_calls; }
+static void check_object_probe() {
+  namespace inspect = ext_client::sdk::inspection;
+  std::uintptr_t address = 123;
+  require(inspect::parse_address(" 0x12345678 ", address) && address == 0x12345678, "prefixed hexadecimal address");
+  require(inspect::parse_address("00123450", address) && address == 0x123450, "unprefixed hexadecimal address");
+  require(!inspect::parse_address("0x", address) && !inspect::parse_address("123x", address) &&
+          !inspect::parse_address("-123456", address) && !inspect::parse_address("FFFFFFFFF", address) &&
+          !inspect::parse_address("12345", address) && !inspect::parse_address("0", address), "malformed, overflowing, unaligned and null addresses rejected");
+  require(inspect::probe_address(0).byte_count == 0 && inspect::probe_address(4).byte_count == 0,
+          "unreadable probes do not fault");
+  alignas(4) std::array<unsigned char, 64> type{};
+  const char name[] = ".?AVSyntheticWindow@@";
+  std::memcpy(type.data() + 8, name, sizeof(name));
+  std::array<std::uint32_t, 5> locator{0, 0, 0, reinterpret_cast<std::uint32_t>(type.data()), 0};
+  std::array<std::uint32_t, 2> vtable{reinterpret_cast<std::uint32_t>(locator.data()), reinterpret_cast<std::uint32_t>(&probe_virtual_trap)};
+  std::array<std::uint32_t, 32> object{};
+  object[0] = reinterpret_cast<std::uint32_t>(&vtable[1]); object[1] = 0xDEADBEEF;
+  auto captured = inspect::probe_address(reinterpret_cast<std::uintptr_t>(object.data()));
+  require(captured.byte_count == 128 && captured.class_name == "SyntheticWindow" && probe_virtual_calls == 0,
+          "static RTTI and memory inspection never invoke virtual functions");
+  object[1] = 0;
+  std::uint32_t old_value{}; std::memcpy(&old_value, captured.bytes.data() + 4, sizeof(old_value));
+  require(old_value == 0xDEADBEEF, "memory snapshot owns its bytes after the source changes");
+  SYSTEM_INFO info{}; GetSystemInfo(&info);
+  auto* pages = static_cast<unsigned char*>(VirtualAlloc(nullptr, info.dwPageSize * 2, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+  require(pages != nullptr, "allocate boundary probe fixture");
+  DWORD old_protection{};
+  require(VirtualProtect(pages + info.dwPageSize, info.dwPageSize, PAGE_NOACCESS, &old_protection) != 0, "protect adjacent page");
+  captured = inspect::probe_address(reinterpret_cast<std::uintptr_t>(pages + info.dwPageSize - 16));
+  require(captured.byte_count == 16, "probe stops exactly at an unreadable page boundary");
+  VirtualFree(pages, 0, MEM_RELEASE);
+  std::puts("PASS object probe: address validation, invalid pointers, static RTTI, no virtual calls, owned snapshots and page boundaries");
+}
+
+static void check_work_budget() {
+  ext_client::utils::work_budget items(0, 32, 1000);
+  unsigned count = 0;
+  while (items.take(0)) ++count;
+  require(count == 32 && !items.take(0), "one scan slice cannot exceed 32 work items even with a stalled clock");
+  ext_client::utils::work_budget deadline(100, 32, 1000);
+  require(deadline.take(100) && deadline.take(1099) && !deadline.take(1100), "scan slice stops at its exact time deadline");
+  ext_client::utils::work_budget rollback(100, 32, 1000);
+  require(!rollback.take(99), "clock rollback stops a slice instead of extending it");
+  ext_client::utils::work_budget empty(0, 0, 1000);
+  require(!empty.take(0), "zero item budget cannot run work");
+  std::puts("PASS work budget: bounded scan batches, exact deadline, stalled clock, rollback and zero budget");
+}
+
+// Queue checks use the same implementation as native UI command delivery.
+static void check_native_ui_font() {
+  HDC dc = CreateCompatibleDC(nullptr);
+  require(dc != nullptr, "font check creates a GDI rasterization context");
+  HFONT face = CreateFontW(-12,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+    OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Tahoma");
+  require(face != nullptr, "font check selects native-size Tahoma");
+  const auto previous = SelectObject(dc,face);
+  struct gdi_scope {
+    HDC dc; HFONT face; HGDIOBJ previous;
+    ~gdi_scope() { SelectObject(dc,previous); DeleteObject(face); DeleteDC(dc); }
+  } scope{dc,face,previous};
+  TEXTMETRICW metrics{};
+  require(GetTextMetricsW(dc,&metrics) != 0, "GDI exposes final-size line metrics");
+  ImFontAtlas atlas;
+  ImFontConfig config;
+  config.SizePixels = static_cast<float>(metrics.tmHeight);
+  auto* font = atlas.AddFontDefault(&config);
+  require(ext_client::render::bake_gdi_ui_font(dc,atlas,*font), "native glyphs bake into the actual ImGui atlas");
+  require(font->Scale == 1 && font->FontSize == metrics.tmHeight && atlas.TexReady,
+          "font renders at final size without downscaling");
+  MAT2 identity{}; identity.eM11.value = identity.eM22.value = 1;
+  for (unsigned character : {'A','g','1','W'}) {
+    GLYPHMETRICS glyph{};
+    const auto bytes = GetGlyphOutlineW(dc,character,GGO_GRAY8_BITMAP,&glyph,0,nullptr,&identity);
+    require(bytes != GDI_ERROR && bytes > 0, "reference glyph rasterizes with GDI hinting");
+    std::vector<unsigned char> reference(bytes);
+    GetGlyphOutlineW(dc,character,GGO_GRAY8_BITMAP,&glyph,bytes,reference.data(),&identity);
+    const auto* baked = font->FindGlyphNoFallback(static_cast<ImWchar>(character));
+    require(baked && baked->AdvanceX == glyph.gmCellIncX && baked->X0 == glyph.gmptGlyphOrigin.x &&
+      baked->Y0 == metrics.tmAscent - glyph.gmptGlyphOrigin.y,
+      "glyph layout uses integer native bearings, baseline and advances");
+    const int x = static_cast<int>(std::lround(baked->U0 * atlas.TexWidth));
+    const int y = static_cast<int>(std::lround(baked->V0 * atlas.TexHeight));
+    const auto stride = (glyph.gmBlackBoxX + 3) & ~3u;
+    for (unsigned row = 0; row < glyph.gmBlackBoxY; ++row)
+      for (unsigned column = 0; column < glyph.gmBlackBoxX; ++column)
+        require(atlas.TexPixelsAlpha8[(y+row)*atlas.TexWidth+x+column] ==
+          (reference[row*stride+column]*255+32)/64,
+          "atlas pixels match hinted GDI coverage without resampling");
+  }
+  const auto* space = font->FindGlyphNoFallback(' ');
+  require(space && space->AdvanceX > 0, "blank glyphs retain native spacing");
+  std::puts("PASS native UI font: unscaled atlas, native metrics, integer bearings and pixel-exact hinted GDI coverage");
+}
+
+static void check_cif_resources() {
+  using namespace ext_client::native_ui;
+  require(button_state_path(resources::button, button_state::normal) == resources::button,
+          "normal native button uses the complete base DDJ");
+  require(button_state_path(resources::button, button_state::pressed) == "interface\\system\\sys_button_press.ddj",
+          "pressed native button uses a separate resource rather than atlas UVs");
+  require(button_state_path(resources::close, button_state::pressed) == "interface\\ifcommon\\com_windowclose_press.ddj",
+          "close button follows the same native suffix rule");
+  require(button_state_path("a_focus.ddj", button_state::focus) == "a_focus.ddj" &&
+          button_state_path("a.ddj", button_state::disabled) == "a_disable.ddj",
+          "native suffixes are not duplicated and disabled state uses its own image");
+  require(button_state_path("invalid", button_state::pressed).empty(), "invalid resource paths cannot become state textures");
+  const auto caption = main_frame_metrics::caption(480);
+  const auto close = main_frame_metrics::close(480);
+  const auto drag = main_frame_metrics::drag(480);
+  const auto body = main_frame_metrics::body(480,350);
+  require(caption.x == 10 && caption.y == 12 && caption.width == 459 && caption.height == 12,
+          "caption geometry matches native MainFrame OnCreate");
+  require(close.x == 454 && close.y == 10 && close.width == 16 && close.height == 16,
+          "close button geometry matches native MainFrame OnCreate");
+  require(drag.x + drag.width <= close.x && drag.height == 34,
+          "caption dragging excludes close and ends before body controls");
+  require(body.x == 8 && body.y == 34 && body.width == 464 && body.height == 308,
+          "native and ImGui bodies share the builder fill geometry");
+  const auto resized = main_frame_metrics::body(800,500);
+  require(resized.x + resized.width == 792 && resized.y + resized.height == 492,
+          "resizing preserves right and bottom body margins");
+  require(main_frame_metrics::body(1,1).width > 0 && main_frame_metrics::drag(1).width > 0,
+          "undersized layouts never generate negative drawing extents");
+  std::puts("PASS CIF resources: independent state images, suffix rules, native caption/close, drag exclusion and shared resize margins");
+}
+
+static void check_native_ui_commands() {
+  using ext_client::native_ui::command_queue;
+  command_queue<int, 2> queue;
+  require(queue.push(1) && queue.push(2) && !queue.push(3), "UI commands are bounded without dropping earlier work");
+  std::vector<int> received;
+  queue.drain([&](int value) {
+    received.push_back(value);
+    if (value == 1) {
+      require(queue.push(3), "callbacks may enqueue the next tick's work");
+      queue.drain([&](int) { throw std::runtime_error("recursive delivery"); });
+    }
+  });
+  require(received == std::vector<int>{1, 2}, "delivery preserves order and defers reentrant commands");
+  queue.drain([&](int value) { received.push_back(value); });
+  require(received == std::vector<int>{1, 2, 3}, "next tick delivers deferred work once");
+
+  queue.push(4); queue.push(5);
+  queue.drain([&](int value) {
+    received.push_back(value);
+    queue.clear();
+    queue.push(6);
+  });
+  require(received.back() == 4, "teardown during delivery cancels the remainder of the active batch");
+  queue.drain([&](int value) { received.push_back(value); });
+  require(received.back() == 6, "commands created after cancellation wait until the next tick");
+
+  command_queue<std::shared_ptr<int>, 2> owned;
+  auto first = std::make_shared<int>(1), second = std::make_shared<int>(2);
+  std::weak_ptr<int> first_ref = first, second_ref = second;
+  owned.push(first); owned.push(second);
+  first.reset(); second.reset();
+  bool threw = false;
+  try {
+    owned.drain([&](const auto&) {
+      require(owned.push(std::make_shared<int>(3)), "new work remains pending when a callback throws");
+      throw std::runtime_error("handler failed");
+    });
+  } catch (const std::runtime_error&) { threw = true; }
+  require(threw && first_ref.expired() && second_ref.expired(), "exceptions release every active control reference");
+  int recovered = 0;
+  owned.drain([&](const auto& value) { recovered = *value; });
+  require(recovered == 3, "queue recovers after a callback exception without replaying stale work");
+  owned.push(std::make_shared<int>(4)); owned.clear();
+  owned.drain([&](const auto&) { throw std::runtime_error("cleared command delivered"); });
+  std::puts("PASS native UI commands: bounded FIFO, deferred/reentrant delivery, cancellation, exception recovery and reference cleanup");
+}
+
+// Exercise the actual table-copy helper and x86 native member-call ABI.
+static int __fastcall ui_abi_command(void* self, void*, int id) {
+  *static_cast<int*>(self) = id;
+  return 1;
+}
+static void check_native_ui_abi() {
+  using namespace ext_client::native_ui;
+  std::array<std::uintptr_t, 82> source{};
+  source[0] = 0xABCDEF00; // Synthetic RTTI locator, not a callable slot.
+  std::fill(source.begin() + 1, source.end() - 1, 0x1000);
+  source.back() = 0x9000; // Start of the next table's RTTI/data.
+  const auto unchanged = source;
+  instance_table first, second;
+  require(first.copy(source, 0x1000, 0x2000) && first.count == 80,
+          "native primary table is copied beyond 64 slots without crossing its boundary");
+  require(first.slots()[-1] == source[0], "native RTTI locator survives instance subclassing");
+  require(second.copy(source, 0x1000, 0x2000), "second instance table copies independently");
+  first.slots()[3] = 0x1500;
+  require(second.slots()[3] == 0x1000 && source == unchanged, "instance changes never modify native/shared tables");
+  std::array<std::uintptr_t, 4> short_table{0xABCDEF00, 0x1000, 0x1000, 0x9000};
+  require(!first.copy(short_table, 0x1000, 0x2000), "incomplete CIFWnd tables are rejected");
+  std::array<std::uintptr_t, 130> unbounded{};
+  std::fill(unbounded.begin(), unbounded.end(), 0x1000);
+  require(!first.copy(unbounded, 0x1000, 0x2000), "unknown oversized tables are never silently truncated");
+  require(!first.copy(source, 0x2000, 0x1000), "invalid executable range is rejected");
+  message_entry entries[2]{};
+  entries[0] = {1, 0, 20, 20, 2, 0, reinterpret_cast<std::uintptr_t>(&ui_abi_command), 0, 0, 0};
+  message_map native_base{};
+  message_map derived{&native_base, entries};
+  int received = 0;
+  const auto callback = reinterpret_cast<int(__thiscall*)(void*, int)>(derived.entries[0].function);
+  require(callback(&received, 20) == 1 && received == 20, "native signature-2 callback passes this and control ID correctly");
+  require(derived.base == &native_base && entries[1].signature == 0 && entries[0].notification == 0,
+          "native message-map inheritance and command terminator are preserved");
+  std::puts("PASS native UI ABI: full bounded tables, RTTI, instance isolation, native thiscall commands and message-map inheritance");
+}
+auto check_com_ownership() -> void {
+  struct resource {
+    int releases = 0;
+    auto Release() noexcept -> void { ++releases; }
+  } first, second;
+  using ext_client::utils::com_ptr;
+  {
+    com_ptr<resource> owner(&first);
+    com_ptr<resource> moved(std::move(owner));
+    require(!owner.get() && moved.get() == &first, "COM move constructor transfers ownership");
+    owner = std::move(moved);
+    require(!moved.get() && owner.get() == &first, "COM move assignment transfers ownership");
+    auto* alias = &owner;
+    owner = std::move(*alias);
+    require(owner.get() == &first && first.releases == 0, "COM self move preserves ownership");
+    *owner.put() = &second;
+    require(first.releases == 1 && owner.get() == &second, "COM output replacement releases its previous reference");
+    auto* detached = owner.release();
+    require(!owner.get() && second.releases == 0, "COM detach transfers its reference to the caller");
+    owner.reset(detached);
+  }
+  require(first.releases == 1 && second.releases == 1, "COM references are released exactly once");
+  resource shared;
+  {
+    // Two separately acquired references can point to the same COM object.
+    com_ptr<resource> destination(&shared), source(&shared);
+    destination = std::move(source);
+    require(!source.get() && destination.get() == &shared && shared.releases == 1,
+            "COM move releases the previous reference even when both point to the same object");
+  }
+  require(shared.releases == 2, "both references to a shared COM object are released");
+  std::puts("PASS COM ownership: move, self move, output replacement, detach and destruction");
+}
+auto check_packet_sessions() -> void {
+  using namespace ext_client::plugins::net_log;
+  char directory[MAX_PATH]{}, path[MAX_PATH]{};
+  GetTempPathA(MAX_PATH, directory);
+  require(GetTempFileNameA(directory, "ses", 0, path) != 0, "session fixture path");
+  struct remove_file { const char* path; ~remove_file() { DeleteFileA(path); } } cleanup{path};
+  session_packet sample{};
+  sample.id = 7;
+  sample.opcode = 0xA101;
+  sample.capture_point = "dispatch_handler";
+  sample.payload = {1, 2, 3};
+  sample.payload_size = 3;
+  std::vector<session_packet> input{sample}, loaded;
+  require(save_session(path, input) && load_session(path, loaded), "packet session round trip");
+  require(loaded.size() == 1 && loaded[0].payload == sample.payload && loaded[0].capture_point == sample.capture_point,
+          "session fields survive serialization");
+  auto patch = [&](long offset, std::uint32_t value) {
+    FILE* file = std::fopen(path, "r+b");
+    require(file != nullptr, "open malformed session fixture");
+    const bool ok = std::fseek(file, offset, SEEK_SET) == 0 && std::fwrite(&value, sizeof(value), 1, file) == 1;
+    std::fclose(file);
+    require(ok, "patch malformed session fixture");
+  };
+  patch(8, 0xFFFFFFFF);
+  require(!load_session(path, loaded) && loaded.size() == 1 && loaded[0].id == 7,
+          "oversized session count rejects before allocation and preserves previous log");
+  require(save_session(path, input), "restore valid session fixture");
+  patch(static_cast<long>(12 + 34 + sample.capture_point.size()), 0xFFFFFFFF);
+  require(!load_session(path, loaded) && loaded[0].payload == sample.payload,
+          "oversized payload rejects before allocation and preserves previous log");
+  require(save_session(path, input), "restore session before truncation");
+  HANDLE file = CreateFileA(path, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+  require(file != INVALID_HANDLE_VALUE, "open truncation fixture");
+  const bool truncated = SetFilePointer(file, -1, nullptr, FILE_END) != INVALID_SET_FILE_POINTER && SetEndOfFile(file);
+  CloseHandle(file);
+  require(truncated && !load_session(path, loaded) && loaded[0].payload == sample.payload,
+          "truncated packet session preserves previous log");
+  input[0].capture_point.assign(65536, 'x');
+  require(!save_session(path, input), "oversized capture point is rejected instead of silently truncated");
+  input.clear();
+  require(save_session(path, input) && load_session(path, loaded) && loaded.empty(), "empty session round trip");
+  std::puts("PASS packet sessions: round trip, allocation bounds, truncation, transactional import and empty files");
+}
+auto check_target_hud_layout() -> void {
+  using namespace ext_client::sdk::target_ui;
+  alignas(4) std::array<std::byte, 0x394> root{};
+  alignas(4) std::array<std::byte, 0x384> common{}, special{}, custom{};
+  alignas(4) std::array<std::byte, cif_gauge::k_class_size> gauge{};
+  auto write = []<typename T>(auto& object, std::size_t offset, T value) {
+    std::memcpy(object.data() + offset, &value, sizeof(value));
+  };
+  write(root, root_target, std::uint32_t{42});
+  write(root, 0x374, std::uint32_t{1234}); // Reference ID must never be used as the entity ID.
+  write(root, 0x61, std::uint8_t{1});
+  write(root, 0x37C, common.data());
+  write(root, 0x388, special.data());
+  write(root, 0x38C, custom.data());
+  write(gauge, 0, gauge_vtable);
+  write(gauge, 0x61, std::uint8_t{1});
+  write(gauge, 0x48, int{208});
+  write(gauge, 0x4C, int{4});
+  for (auto* panel : {&common, &special, &custom}) {
+    write(*panel, panel_target, std::uint32_t{42});
+    write(*panel, panel_gauge, gauge.data());
+  }
+  write(common, 0x61, std::uint8_t{1});
+  require(target_id(root.data()) == 42 && find_hp_panel(root.data()) == common.data(),
+          "native root entity ID and ordinary HP child are distinct from reference ID and gauge");
+  write(common, 0x61, std::uint8_t{0});
+  write(special, 0x61, std::uint8_t{1});
+  require(find_hp_panel(root.data()) == special.data(), "special mob HP panel is selected when visible");
+  write(special, panel_target, std::uint32_t{43});
+  require(!find_hp_panel(root.data()), "stale HP panel for a previous target is rejected");
+  write(custom, 0x61, std::uint8_t{1});
+  require(find_hp_panel(root.data()) == custom.data(), "custom NPC HP panel is supported");
+  write(gauge, 0, std::uintptr_t{0x010053AC});
+  require(!find_hp_panel(root.data()), "a target root can never masquerade as a gauge");
+  write(gauge, 0, gauge_vtable);
+  write(gauge, 0x61, std::uint8_t{0});
+  require(!find_hp_panel(root.data()), "native hidden HP bars remain hidden");
+  write(gauge, 0x61, std::uint8_t{1});
+  write(root, 0x61, std::uint8_t{0});
+  require(!find_hp_panel(root.data()) && !find_hp_panel(nullptr), "hidden or absent target roots are rejected");
+  write(gauge, 0x394, 0.25f);
+  write(gauge, 0x398, 0.75f);
+  auto* native_gauge = reinterpret_cast<cif_gauge*>(gauge.data());
+  require(native_gauge->get_current_percent() == 25 && native_gauge->get_target_ratio() == 0.75f,
+          "gauge displayed fill and target fill use the two native fields");
+  write(gauge, 0x394, std::numeric_limits<float>::quiet_NaN());
+  require(native_gauge->get_current_percent() == 0, "invalid gauge ratios never convert NaN to integer");
+  std::puts("PASS target HUD: native root/child layout, ordinary/special/custom selection, stale/hidden rejection and gauge ratios");
+}
+
+void check_inventory_search() {
+  using namespace ext_client::plugins::inventory_search;
+  using namespace ext_client::sdk::inventory_ui;
+  search_index search;
+  search.items[0] = {1, normalize(L"HP Recovery Potion")};
+  search.items[31] = {2, normalize(L"MP Recovery Potion")};
+  search.items[32] = {3, normalize(L"HP Recovery Potion")};
+  search.items[95] = {4, normalize(L"\u00C9p\u00E9e")};
+  search.search(L"  PoTiOn \t");
+  require(search.total == 3 && search.page_counts[0] == 2 && search.page_counts[1] == 1 &&
+          search.page_counts[2] == 0, "partial case-insensitive matching spans bag pages");
+  search.search(L"\u00E9P\u00C9E");
+  require(search.total == 1 && search.matches[95] && search.page_counts[2] == 1,
+          "localized Unicode names fold in UTF-16");
+  search.items[64] = std::move(search.items[95]); search.items[95] = {};
+  search.search(search.query);
+  require(search.matches[64] && !search.matches[95] && search.total == 1, "moved items retain their actual slot");
+  search.items[64] = {}; search.search(search.query);
+  require(search.total == 0, "consumed or removed items stop matching");
+  search.search(L"   ");
+  require(search.query.empty() && search.total == 0 && !search.matches[0], "clear search removes highlights");
+  search.clear();
+  require(search.items[0].ref_id == 0 && search.query.empty(), "character reset drops cached names and query");
+
+  std::array<std::byte, 0x3F8> inventory{};
+  std::array<void*, 96> native_items{};
+  std::array<void*, 96> copied{};
+  native_items[0] = inventory.data();
+  auto write = [&](std::size_t offset, auto value) { std::memcpy(inventory.data() + offset, &value, sizeof(value)); };
+  write(items_offset, reinterpret_cast<std::uintptr_t>(native_items.data()));
+  write(items_offset + 4, reinterpret_cast<std::uintptr_t>(native_items.data() + 96));
+  write(items_offset + 8, reinterpret_cast<std::uintptr_t>(native_items.data() + 96));
+  std::size_t count = 0;
+  require(copy_list(inventory.data(), items_offset, copied, count) && count == 96 && copied[0] == inventory.data(),
+          "verified native pointer vector copies bounded bag capacity");
+  write(items_offset + 4, reinterpret_cast<std::uintptr_t>(native_items.data()) + 97 * sizeof(void*));
+  write(items_offset + 8, reinterpret_cast<std::uintptr_t>(native_items.data()) + 97 * sizeof(void*));
+  require(!copy_list(inventory.data(), items_offset, copied, count) && count == 0 && copied[0] == nullptr,
+          "oversized native inventory cannot scan beyond 96 slots");
+  write(items_offset + 4, reinterpret_cast<std::uintptr_t>(native_items.data()) - 4);
+  require(!copy_list(inventory.data(), items_offset, copied, count), "inverted vector pointers fail safely");
+  write(items_offset, std::uintptr_t{0}); write(items_offset + 4, std::uintptr_t{0});
+  write(items_offset + 8, std::uintptr_t{0});
+  require(copy_list(inventory.data(), items_offset, copied, count) && count == 0, "empty native vectors are valid");
+  write(page_offset, std::uint8_t{2});
+  require(page(inventory.data()) == 2, "native third page is zero-based");
+  write(page_offset, std::uint8_t{3});
+  require(page(inventory.data()) == -1 && page(nullptr) == -1, "unknown or absent native page is rejected");
+  // First-entry readback must work without a populated CTextBoard (+0x1A4).
+  std::array<std::byte, 0xB4B0> edit{};
+  const wchar_t typed[] = L"\u00C9p\u00E9e";
+  int typed_length = 4;
+  std::memcpy(edit.data() + ext_client::sdk::edit_ui::text_offset, typed, sizeof(typed));
+  std::memcpy(edit.data() + ext_client::sdk::edit_ui::length_offset, &typed_length, sizeof(typed_length));
+  wchar_t input[8]{};
+  require(ext_client::sdk::edit_ui::read_text(edit.data(), input, std::size(input)) && !std::wcscmp(input, typed),
+          "first native input is read even before the display cache updates");
+  search.items[0] = {4, normalize(typed)}; search.search(input);
+  require(search.total == 1 && search.matches[0], "first input immediately updates search results");
+  wchar_t short_input[3]{};
+  require(ext_client::sdk::edit_ui::read_text(edit.data(), short_input, std::size(short_input)) &&
+          short_input[0] == typed[0] && short_input[1] == typed[1] && short_input[2] == 0,
+          "native edit readback truncates and terminates within destination bounds");
+  typed_length = -1;
+  std::memcpy(edit.data() + ext_client::sdk::edit_ui::length_offset, &typed_length, sizeof(typed_length));
+  require(!ext_client::sdk::edit_ui::read_text(edit.data(), input, std::size(input)) && input[0] == 0,
+          "negative native text length is rejected");
+  typed_length = ext_client::sdk::edit_ui::max_length + 1;
+  std::memcpy(edit.data() + ext_client::sdk::edit_ui::length_offset, &typed_length, sizeof(typed_length));
+  require(!ext_client::sdk::edit_ui::read_text(edit.data(), input, std::size(input)) &&
+          !ext_client::sdk::edit_ui::read_text(nullptr, input, std::size(input)),
+          "oversized and absent native edit buffers are rejected");
+  constexpr std::uint32_t potion_type = 0x01010C30, weapon_type = 0x01060430, pet_type = 0x01010830;
+  require(classify(potion_type) == item_filter::consumables && classify(weapon_type) == item_filter::equipment &&
+          classify(pet_type) == item_filter::pets && classify(0) == item_filter::other &&
+          classify(potion_type | 4) == item_filter::other, "filters use native item families and reject character types");
+  require(item_quantity(potion_type, 1000, 178) == 178 && item_quantity(weapon_type, 1, 999) == 1 &&
+          item_quantity(pet_type, 1, 999) == 1 && item_quantity(0x02050C30, 1000, 999) == 1 &&
+          item_quantity(potion_type, 1000, 0xFFFFFFFF) == 65535,
+          "stack quantities follow native expendable counts, excluding gear, pets and timed items");
+  constexpr std::uint32_t quest_type = 0x00090C30;
+  require(classify(quest_type) == item_filter::quest && classify(0x01090C30) == item_filter::quest &&
+          is_expendable_family(quest_type) && !is_expendable_family(weapon_type),
+          "quest/event subtype is Quest while retaining native expendable semantics");
+  require(item_quantity(quest_type, 50, 12) == 12, "quest stack quantity remains twelve after category correction");
+  search.clear(); search.bag_size = 2;
+  search.items[0] = {42565, L"h (event item)", classify(quest_type), item_quantity(quest_type, 50, 12), quest_type, 50};
+  search.items[1] = {1, L"hp potion", classify(potion_type), 10, potion_type, 1000};
+  search.search(L"", item_filter::consumables);
+  require(search.total == 1 && !search.matches[0] && search.matches[1] && search.quantity == 10,
+          "Consumables excludes event letters and retains potions");
+  search.search(L"event", item_filter::quest);
+  require(search.total == 1 && search.matches[0] && search.quantity == 12,
+          "Quest finds quest/event items with their real stack quantities");
+  search.clear(); search.bag_size = 65;
+  search.items[0] = {1, normalize(L"HP Potion"), item_filter::consumables, 178};
+  search.items[32] = {1, normalize(L"HP Potion"), item_filter::consumables, 10};
+  search.items[64] = {2, normalize(L"Sword"), item_filter::equipment, 1};
+  search.items[95] = {3, normalize(L"Locked Potion"), item_filter::consumables, 999};
+  search.search(L"potion", item_filter::consumables);
+  require(search.total == 2 && search.quantity == 188 && search.page_counts[0] == 1 &&
+          search.page_counts[1] == 1 && !search.matches[95], "query and type intersect across unlocked bag pages");
+  require(search.free_slots[0] == 31 && search.free_slots[1] == 31 && search.free_slots[2] == 0 &&
+          search.page_capacity[2] == 1, "free slots exclude locked slots in a partially unlocked page");
+  search.items[32].quantity = 9; search.search(search.query, search.filter);
+  require(search.quantity == 187, "consuming a stack updates totals without changing its reference ID");
+  search.search(L"", item_filter::equipment);
+  require(search.total == 1 && search.quantity == 1 && search.matches[64] && !search.matches[0],
+          "type filtering works without a text query and leaves empty slots unmatched");
+  search.search(L"potion", item_filter::equipment);
+  require(search.total == 0 && search.quantity == 0, "type and text with no intersection return no items");
+  search.search(L"");
+  require(!search.active() && search.total == 0 && search.occupied == 3 && search.bag_quantity == 188 &&
+          search.free_slots[0] == 31, "clear removes filtering while preserving live space statistics");
+  search.bag_size = 32; search.search(L"potion");
+  require(search.total == 1 && search.quantity == 178 && search.page_capacity[1] == 0 && search.free_slots[1] == 0,
+          "locked pages are absent from search and free-slot totals");
+  search.clear(); search.bag_size = search.capacity + 10;
+  for (auto& item : search.items) item = {1, L"stack", item_filter::consumables, 0xFFFFFFFF};
+  search.search(L"stack");
+  require(search.total == search.capacity && search.quantity == std::uint64_t{0xFFFFFFFF} * search.capacity,
+          "index capacity is bounded and quantity aggregation does not overflow 32 bits");
+  search.clear();
+  require(search.filter == item_filter::all && search.quantity == 0 && search.items[0].ref_id == 0,
+          "character reset drops item families, stack counts and filter state");
+  std::puts("PASS inventory search: Unicode, native type filters, stack quantities, unlocked page space, bounded vectors and first-input readback");
+}
+
+namespace {
+void check_inventory_order() {
+  using namespace ext_client::plugins::inventory_search;
+  search_index names;
+  names.items[0] = {1, L"zebra", item_filter::equipment};
+  names.items[1] = {2, L"alpha", item_filter::equipment};
+  names.items[2] = {3, L"potion", item_filter::consumables};
+  const auto acknowledge = [](sort_plan& plan, const bag_snapshot& live) {
+    const auto move = plan.move(); const auto quantity = live.items[move.source].quantity;
+    const std::array<std::uint8_t, 7> bytes{1, 0, static_cast<std::uint8_t>(move.source + 13),
+      static_cast<std::uint8_t>(move.destination + 13), static_cast<std::uint8_t>(quantity),
+      static_cast<std::uint8_t>(quantity >> 8), 0};
+    plan.response(bytes);
+  };
+  const auto run = [&](bag_snapshot live, std::size_t first, std::size_t end, order_mode mode) {
+    sort_plan plan; require(plan.start(live, names, first, end, mode, 100), "valid bounded ordering plan");
+    std::uint64_t now = 100; std::size_t moves = 0;
+    while (plan.running()) {
+      const auto step = plan.next(now, live, false);
+      if (step == order_step::send) {
+        const auto move = plan.move();
+        require(move.source >= first && move.source < end && move.destination >= first && move.destination < end,
+                "moves stay within selected unlocked bag slots");
+        require(!live.items[move.source].fixed && !live.items[move.destination].fixed,
+                "special native item slots stay pinned");
+        require(live.items[move.source].ref && (move.combine ? compatible_stacks(live.items[move.source], live.items[move.destination]) :
+                  live.items[move.source].ref != live.items[move.destination].ref),
+                "only compatible same-reference combining is scheduled");
+        plan.dispatched(now); acknowledge(plan, live);
+        apply_move(live, move);
+        require(++moves <= 2 * search_index::capacity, "bounded plan terminates");
+      } else require(step != order_step::stopped, "valid ordering never stops unexpectedly");
+      now += 250;
+    }
+    require(plan.message() == L"Finished" && moves == plan.total() && moves == plan.completed(),
+            "completion requires every move confirmation");
+    return live;
+  };
+  // Exercise holes, repeated templates, pinned slots and both modes across all
+  // permutations of seven distinct instances. Preserve the complete item multiset.
+  std::array<unsigned, 7> permutation{0, 1, 2, 3, 4, 5, 6};
+  const std::array<bag_item, 7> tokens{{{}, {1, 1, 10, 7}, {3, 65535, 11}, {},
+                                      {2, 1, 12}, {1, 1, 13, 3}, {3, 80, 14, 0, true}}};
+  do {
+    bag_snapshot before; before.size = 7;
+    for (std::size_t i = 0; i < 7; ++i) before.items[i] = tokens[permutation[i]];
+    for (const auto mode : {order_mode::pack, order_mode::type_name}) {
+      const auto after = run(before, 0, 7, mode);
+      std::vector<bag_item> original, ordered;
+      for (std::size_t i = 0; i < 7; ++i) {
+        if (before.items[i].fixed) { require(after.items[i] == before.items[i], "pinned slot unchanged"); continue; }
+        original.push_back(before.items[i]); ordered.push_back(after.items[i]);
+      }
+      if (mode == order_mode::pack) {
+        std::stable_partition(original.begin(), original.end(), [](const auto& item) { return item.ref != 0; });
+        require(original == ordered, "Pack preserves occupied instance order and compacts holes");
+      } else {
+        const auto key = [&](const bag_item& item) {
+          if (!item.ref) return std::tuple{100u, std::wstring{}, 0u};
+          const auto& metadata = names.items[item.ref - 1];
+          return std::tuple{static_cast<unsigned>(metadata.category), metadata.name, item.ref};
+        };
+        require(std::is_sorted(ordered.begin(), ordered.end(), [&](const auto& a, const auto& b) { return key(a) < key(b); }),
+                "Sort groups type then localized name with holes last");
+        const auto identity = [](const auto& a, const auto& b) { return a.instance < b.instance; };
+        std::sort(original.begin(), original.end(), identity); std::sort(ordered.begin(), ordered.end(), identity);
+        require(original == ordered, "Sort preserves identities, counts and upgrades, including duplicate templates");
+      }
+    }
+  } while (std::next_permutation(permutation.begin(), permutation.end()));
+
+  const auto stack = [](std::uint32_t quantity, std::uint32_t instance) {
+    bag_item item{3, quantity, instance}; item.stack_limit = 10; return item;
+  };
+  bag_snapshot boxes; boxes.size = 8;
+  boxes.items[0] = stack(5, 1); boxes.items[3] = stack(5, 2); boxes.items[7] = stack(2, 3);
+  const auto packed = run(boxes, 0, 8, order_mode::pack);
+  require(packed.items[0].quantity == 10 && packed.items[1].quantity == 2 && !packed.items[2].ref,
+          "two five-box stacks combine into ten, then gaps compact");
+  const auto sorted_boxes = run(boxes, 0, 8, order_mode::type_name);
+  require(sorted_boxes.items[0].quantity == 5 && sorted_boxes.items[1].quantity == 5 && sorted_boxes.items[2].quantity == 2,
+          "type/name ordering remains independent of stack consolidation");
+  boxes.items[0] = stack(8, 1); boxes.items[3] = stack(7, 2); boxes.items[7] = stack(9, 3);
+  const auto overflow = run(boxes, 0, 8, order_mode::pack);
+  require(overflow.items[0].quantity == 10 && overflow.items[1].quantity == 10 && overflow.items[2].quantity == 4 &&
+          !overflow.items[3].ref, "overflow respects stack limit and retains remainder without quantity loss");
+  bag_snapshot capped; capped.size = 2; capped.items[0] = stack(8, 1); capped.items[1] = stack(7, 2);
+  sort_plan combine;
+  require(combine.start(capped, names, 0, 2, order_mode::pack, 100) &&
+          combine.next(100, capped, false) == order_step::send && combine.move().combine, "overflow combine planned");
+  const auto combine_move = combine.move(); combine.dispatched(100);
+  const std::array<std::uint8_t, 7> partial_ack{1, 0, 14, 13, 2, 0, 0}; combine.response(partial_ack);
+  require(combine.next(110, capped, false) == order_step::waiting, "partial combine confirmation waits for inventory");
+  auto capped_after = capped; apply_move(capped_after, combine_move);
+  require(combine.next(120, capped_after, false) == order_step::complete &&
+          capped_after.items[0].quantity == 10 && capped_after.items[1].quantity == 5,
+          "partial confirmation preserves the exact native overflow remainder");
+  auto bound = stack(5, 4); bound.binding = 2;
+  require(!compatible_stacks(bound, stack(5, 5)), "binding bit two prevents consolidation");
+  bound.binding = 1; bound.lease_a = 7;
+  auto lease = bound; lease.lease_a = 8;
+  require(!compatible_stacks(bound, lease), "different expiry metadata prevents consolidation");
+  lease = bound; require(compatible_stacks(bound, lease), "identical binding and expiry permit consolidation");
+  lease.fixed = true; require(!compatible_stacks(bound, lease), "pinned items cannot combine");
+  lease = stack(5, 5); lease.stack_limit = 4;
+  require(!compatible_stacks(stack(5, 4), lease), "invalid or inconsistent stack limits rejected");
+  boxes = {}; boxes.size = 65; boxes.items[0] = stack(5, 1);
+  boxes.items[32] = stack(5, 2); boxes.items[63] = stack(5, 3); boxes.items[64] = stack(5, 4);
+  const auto scoped = run(boxes, 32, 64, order_mode::pack);
+  require(scoped.items[32].quantity == 10 && !scoped.items[33].ref && scoped.items[0] == boxes.items[0] &&
+          scoped.items[64] == boxes.items[64], "combining respects selected page and partial-page boundaries");
+
+  names.items[3] = {4, L"aardvark quest", item_filter::quest};
+  names.items[4] = {5, L"zebra other", item_filter::other};
+  bag_snapshot categories; categories.size = 4;
+  categories.items[0] = {4, 10, 31}; categories.items[1] = {5, 1, 32};
+  categories.items[2] = {2, 1, 33}; categories.items[3] = {3, 5, 34};
+  const auto categorized = run(categories, 0, 4, order_mode::type_name);
+  require(categorized.items[0].ref == 2 && categorized.items[1].ref == 3 && categorized.items[2].ref == 5 &&
+          categorized.items[3].ref == 4, "quest items sort after other families regardless of alphabetical name");
+  require(classify(0x01011030) == item_filter::pets, "Fellow equipment shares Pets filter");
+  bag_snapshot live; live.size = 65; live.items[0] = {3, 80, 1};
+  live.items[31] = {1, 1, 2}; live.items[32] = {1, 1, 3};
+  live.items[63] = {2, 1, 4}; live.items[64] = {3, 9, 5};
+  const auto page = run(live, 32, 64, order_mode::type_name);
+  require(page.items[0] == live.items[0] && page.items[31] == live.items[31] && page.items[64] == live.items[64],
+          "current-page scope leaves other pages and partial page unchanged");
+  run(live, 0, 65, order_mode::type_name);
+  bag_snapshot full; full.size = 96;
+  for (std::size_t i = 0; i < full.size; ++i) full.items[i] = {static_cast<std::uint32_t>(1 + i % 3),
+    static_cast<std::uint32_t>(i % 3 == 2 ? 100 : 1), static_cast<std::uint32_t>(i + 1)};
+  run(full, 0, 96, order_mode::type_name);
+
+  live = {}; live.size = 3; live.items[1] = {3, 300, 17}; live.items[2] = {2, 1, 18};
+  sort_plan plan;
+  require(!plan.start(live, names, 3, 4, order_mode::pack, 100), "locked/out-of-range scope rejected");
+  require(plan.start(live, names, 0, 3, order_mode::pack, 100), "restart after invalid scope");
+  require(plan.next(100, live, true) == order_step::waiting, "native pending gate prevents a send");
+  require(plan.next(100, live, false) == order_step::send, "first move ready");
+  auto after = live; auto move = plan.move(); std::swap(after.items[move.source], after.items[move.destination]);
+  plan.dispatched(100);
+  require(plan.next(110, after, false) == order_step::waiting, "snapshot update alone cannot confirm a move");
+  acknowledge(plan, live);
+  require(plan.next(120, live, false) == order_step::waiting, "response alone cannot confirm a move");
+  require(plan.next(130, after, true) == order_step::waiting, "busy state must clear even after response and update");
+  require(plan.next(140, after, false) == order_step::waiting && plan.completed() == 1,
+          "move completes with confirmation and snapshot; pacing prevents immediate resend");
+  require(plan.next(340, after, false) == order_step::send, "next move follows pacing delay");
+  plan.stop(); require(plan.next(350, after, false) == order_step::stopped, "Stop prevents further moves");
+
+  const auto arm = [&] {
+    require(plan.start(live, names, 0, 3, order_mode::pack, 100), "failure fixture starts");
+    require(plan.next(100, live, false) == order_step::send, "failure fixture ready"); plan.dispatched(100);
+  };
+  arm(); auto changed = live; changed.items[1].quantity = 299;
+  require(plan.next(110, changed, false) == order_step::stopped, "quantity changes stop ordering");
+  arm(); changed = live; changed.size = 2;
+  require(plan.next(110, changed, false) == order_step::stopped, "capacity changes stop ordering");
+  arm(); require(plan.next(5101, live, false) == order_step::stopped, "missing response times out without retry");
+  arm(); const std::array<std::uint8_t, 3> rejected{2, 1, 0}; plan.response(rejected);
+  require(!plan.running(), "server rejection stops ordering");
+  arm(); const std::array<std::uint8_t, 2> truncated{1, 0}; plan.response(truncated);
+  require(!plan.running(), "truncated response stops ordering");
+  arm(); const std::array<std::uint8_t, 7> unrelated{1, 0, 15, 13, 1, 0, 0}; plan.response(unrelated);
+  require(!plan.running(), "different native move response cannot advance ordering");
+  arm(); const std::array<std::uint8_t, 7> auxiliary{1, 0, 14, 13, 44, 1, 1}; plan.response(auxiliary);
+  require(!plan.running(), "auxiliary operations cannot be mistaken for a simple swap");
+  arm(); const std::array<std::uint8_t, 7> merge{1, 0x27, 14, 13, 44, 1, 0}; plan.response(merge);
+  require(!plan.running(), "special COS response stops ordinary ordering");
+  std::puts("PASS inventory ordering: 10080 permutation cases, full/partial bag scopes, pinned native items, counts, confirmations, pacing and interruption");
+}
+}
+
+  auto check_inventory_utilities() -> void {
+    using namespace plugins::inventory_search;
+    search_index bag; bag.bag_size = 65;
+    bag.items[0] = {1, L"health potion", item_filter::consumables, 5};
+    bag.items[32] = {1, L"health potion", item_filter::consumables, 7};
+    bag.items[64] = {2, L"health potion large", item_filter::consumables, 10};
+    bag.items[1] = {3, L"health quest", item_filter::quest, 20};
+    require(supply_quantity(bag, 1) == 12 && supply_quantity(bag, 3) == 20, "supply sums quantities across all unlocked pages");
+    require(unique_supply(bag, L"health") == 0 && unique_supply(bag, L"health potion large") == 2,
+      "ambiguous supply names fail; exact unique template succeeds");
+    require(unique_supply(bag, L"health quest") == 0 && unique_supply(bag, L" ") == 0, "quest and blank queries cannot be supplies");
+    const auto choices = supply_choices(bag, L"health");
+    require(choices.size() == 2 && choices[0] == 1 && choices[1] == 2,
+      "supply picker deduplicates stacks and excludes quest items");
+    require(supply_choices(bag, L"large").size() == 1 && supply_choices(bag, L"quest").empty(),
+      "picker supports name filtering without misclassifying quest items");
+    require(short_item_name(L"MP Recovery potion (Large)", 24) == L"MP Recovery potion (L...",
+      "shortened native names use ASCII dots instead of misdecoded UTF8 symbols");
+    require(short_item_name(L"Copper Blade", 36) == L"Copper Blade", "short names remain intact");
+    bag.bag_size = 64;
+    require(unique_supply(bag, L"health") == 1 && supply_quantity(bag, 2) == 0, "locked slots excluded from supplies");
+    storage_search_index storage; storage.bag_size = 151;
+    storage.items[0] = {1, L"potion", item_filter::consumables, 5};
+    storage.items[150] = {1, L"potion", item_filter::consumables, 10};
+    storage.items[180] = {1, L"potion", item_filter::consumables, 50};
+    storage.search(L"potion");
+    require(storage.total == 2 && storage.quantity == 15 && storage.page_counts[5] == 1 && storage.page_counts[6] == 0,
+      "storage search uses native 30-slot pages and excludes locked records");
+    require(storage.page_capacity[5] == 1 && storage.free_slots[0] == 29 && !storage.matches[1], "storage empty slots stay unmarked");
+    std::array<std::byte, 0x810> object{};
+    std::vector<std::byte> records(60 * 0x1F8);
+    auto write = [](void* ptr, std::size_t offset, std::uint32_t value) { std::memcpy(static_cast<std::byte*>(ptr) + offset, &value, 4); };
+    for (std::size_t i = 0; i < 60; ++i) write(records.data(), i * 0x1F8, 0x00FE2A98);
+    write(object.data(), 0x804, reinterpret_cast<std::uint32_t>(records.data()));
+    write(object.data(), 0x808, reinterpret_cast<std::uint32_t>(records.data() + records.size()));
+    write(object.data(), 0x80C, reinterpret_cast<std::uint32_t>(records.data() + records.size()));
+    write(object.data(), 0x7F4, 31); write(object.data(), 0x7EC, 1);
+    auto* native = reinterpret_cast<cif_storage_room*>(object.data());
+    std::array<cso_item*, cif_storage_room::max_slots> output{}; std::size_t count = 0;
+    require(native->items(output, count) && count == 31 && native->page() == 1, "native contiguous storage vector exposes only unlocked capacity");
+    write(object.data(), 0x7F4, 61);
+    require(!native->items(output, count) && count == 0, "storage capacity cannot exceed native vector");
+    write(object.data(), 0x7F4, 31); write(object.data(), 0x7EC, 2);
+    require(native->page() == -1, "storage page outside unlocked capacity rejected");
+    const std::array<std::uint8_t, 4> pickup{1, 6, 13, 0};
+    require(ground_pickup(pickup).valid && ground_pickup(pickup).slot == 0, "successful ground pickup maps native bag index");
+    for (const auto op : {0, 1, 2, 3, 8, 0x11, 0x1A, 0x1C, 0x34}) {
+      const std::array<std::uint8_t, 4> packet{1, static_cast<std::uint8_t>(op), 13, 0};
+      require(!ground_pickup(packet).valid, "sort, shop, storage, COS and reward operations are not ground loot");
+    }
+    const std::array<std::uint8_t, 7> gold{1, 6, 0xFE, 0x34, 0x12, 0, 0};
+    require(ground_pickup(gold).gold && ground_pickup(gold).amount == 0x1234, "gold pickup uses confirmed native uint32 wire amount");
+    require(!ground_pickup(std::span(gold).first(6)).valid && !ground_pickup(std::span(pickup).first(3)).valid, "truncated pickup ignored");
+    indexed_item before{1, L"potion", item_filter::consumables, 5}, after{1, L"potion", item_filter::consumables, 12};
+    require(pickup_increase(before, after) == 7 && pickup_increase(after, before) == 0, "loot uses confirmed positive native stack increase");
+    after.ref_id = 2;
+    require(pickup_increase(before, after) == 0 && pickup_increase({}, after) == 12, "unexpected slot replacement excluded; empty-slot pickup counted");
+    const std::array<std::uint8_t, 3> drop{1, 7, 13};
+    require(ground_drop(drop).valid && ground_drop(drop).slot == 0, "confirmed own drop maps native bag index");
+    require(!ground_drop(std::span(drop).first(2)).valid, "truncated own drop ignored");
+    auto rejected_drop = drop; rejected_drop[0] = 2;
+    require(!ground_drop(rejected_drop).valid, "failed drop cannot create return credit");
+    returned_loot returns;
+    const loot_identity blade{7, 123, 3}, other_blade{7, 456, 3};
+    require(returns.remember(blade, 1) && returns.fresh(other_blade, 1) == 1, "different equipment variance remains new loot");
+    require(returns.fresh(blade, 1) == 0 && returns.fresh(blade, 1) == 1, "own equipment return excluded once without double counting");
+    returns.remember({1}, 5);
+    require(returns.fresh({1}, 3) == 0 && returns.fresh({1}, 4) == 2, "partial stacked returns exclude only dropped quantities");
+    returns.remember(blade, 1); returns.clear();
+    require(returns.fresh(blade, 1) == 1, "session reset clears own-drop credits");
+    loot_session loot; loot.add(before, 2); loot.add(before, 3);
+    require(loot.entries.size() == 1 && loot.quantity == 5 && loot.pickups == 2, "loot groups exact templates while retaining pickup count and quantity");
+    for (unsigned i = 2; i <= 140; ++i) { after.ref_id = i; loot.add(after, 1); }
+    require(loot.entries.size() == loot.capacity && loot.limited && loot.quantity == 144, "bounded loot list preserves aggregate totals at limit");
+    loot.clear(); require(loot.entries.empty() && loot.quantity == 0 && !loot.limited, "loot reset clears session");
+  }
+
+namespace {
+  auto check_macro_profiles() -> void {
+    using namespace ext_client::sdk::macro;
+    macro_profile empty;
+    require(valid_settings(empty) && !valid(empty),"no capabilities is readable state, not an applicable profile");
+    std::vector<skill_entry> native_entries{{0xCCCD0107u,1234},{0xFFFFFF18u,5678}};
+    canonicalize_native_slots(native_entries);
+    require(native_entries[0]==skill_entry{7,1234} && native_entries[1]==skill_entry{24,5678},"native slot padding must not invalidate populated lists");
+    empty.mask=2;empty.skills[0]=native_entries;
+    require(valid(empty) && !encode(empty).empty(),"native populated skill list remains capturable after padding removal");
+    empty.skills[0][0].slot=256;
+    require(!valid(empty),"profile validation still rejects noncanonical stored slot numbers");
+    require(hunting_radius_metres(0)==30 && hunting_radius_metres(1)==50 && hunting_radius_metres(2)==70 && hunting_radius_metres(3)==100 && hunting_radius_metres(4)==0,"hunting radius uses native ten-world-units per metre");
+    std::vector<skill_entry> ordered{{0,1001},{3,1002},{7,1003}};
+    require(move_skill(ordered,1,2) && ordered==std::vector<skill_entry>{{0,1001},{3,1003},{7,1002}},"skill move changes native assignments while preserving sparse slot keys");
+    require(move_skill(ordered,2,1) && ordered==std::vector<skill_entry>{{0,1001},{3,1002},{7,1003}},"repeated skill moves restore original assignment");
+    const auto before_move=ordered;
+    require(!move_skill(ordered,0,3) && !move_skill(ordered,1,1) && ordered==before_move,"invalid moves leave native slot assignments unchanged");
+    std::vector<skill_entry> dragged{{0,1001},{3,1002},{7,1003}};
+    require(drop_skill(dragged,0,7) && dragged==std::vector<skill_entry>{{0,1003},{3,1002},{7,1001}},"native grid drop exchanges occupied slot assignments");
+    require(drop_skill(dragged,7,23) && dragged==std::vector<skill_entry>{{0,1003},{3,1002},{23,1001}},"native grid empty drop preserves skill count and sparse keys");
+    require(drop_skill(dragged,23,0) && dragged==std::vector<skill_entry>{{0,1001},{3,1002},{23,1003}},"repeated grid drags preserve both skills");
+    auto drag_before=dragged;
+    require(drop_skill(dragged,3,3) && dragged==drag_before,"dropping onto same slot retains assignment");
+    require(!drop_skill(dragged,7,2) && !drop_skill(dragged,0,256) && dragged==drag_before,"invalid grid drops preserve editor assignments");
+    std::vector<skill_entry> full;
+    for(unsigned i=0;i<24;++i) full.push_back({i,1000+i});
+    require(drop_skill(full,0,31) && full.size()==24 && full.back()==skill_entry{31,1000},"moving full native grid to empty key preserves all 24 entries");
+    auto duplicate=drag_before;duplicate.push_back(duplicate.front());
+    auto invalid_before=duplicate;
+    require(!drop_skill(duplicate,0,1) && duplicate==invalid_before,"malformed native map rejection is transactional");
+    std::array<editor_skill_node,4> tree{{
+      {2,1,3,0,0,0,1,{}}, {2,0,3,0xCCCC0003u,1002,0,0,{}},
+      {0,1,0,0,1001,0,0,{}}, {0,1,0,7,1003,0,0,{}}
+    }};
+    auto read_node=[&](std::uint32_t address,editor_skill_node& node) {
+      if(address<100 || address>=104) return false;
+      node=tree[address-100];
+      node.left+=100;node.parent+=100;node.right+=100;return true;
+    };
+    std::vector<skill_entry> viewed;std::vector<std::uintptr_t> node_addresses;
+    require(read_editor_skills(100,3,read_node,viewed,&node_addresses) && viewed==before_move &&
+            node_addresses==std::vector<std::uintptr_t>{102,101,103},"native editor map reads sparse keys in order, ignoring padding");
+    tree[1].id=1003;tree[3].id=1002;
+    require(read_editor_skills(100,3,read_node,viewed) && viewed==std::vector<skill_entry>{{0,1001},{3,1003},{7,1002}},"same native nodes expose reordered skill values");
+    const auto last_view=viewed;tree[2].left=1;
+    require(!read_editor_skills(100,3,read_node,viewed) && viewed==last_view,"cyclic editor map rejected without changing published view");
+    tree[2].left=0;tree[3].key=0;
+    require(!read_editor_skills(100,3,read_node,viewed),"duplicate or unordered slot keys rejected");
+    tree[3].key=7;
+    require(!read_editor_skills(100,2,read_node,viewed) && !read_editor_skills(100,33,read_node,viewed),"editor count mismatch and oversized trees rejected");
+    tree[0].parent=0;
+    require(read_editor_skills(100,0,read_node,viewed) && viewed.empty(),"native removal of every skill publishes an empty editor view");
+    macro_profile p; p.mask=7; p.potions[4]=75;p.potions[5]=1;p.hunt[0]=3;
+    for(unsigned i=0;i<32;++i) {p.skills[0].push_back({i,1000+i});p.skills[1].push_back({i,2000+i});}
+    auto encoded=encode(p);require(!encoded.empty() && encoded.size()<1200,"bounded pointer-free macro profile");
+    macro_profile decoded;require(decode(encoded,decoded) && decoded==p,"macro profile roundtrip preserves native skill order");
+    for(std::size_t i=0;i<encoded.size();i+=2) { macro_profile unchanged=p;require(!decode(std::string_view(encoded).substr(0,i),unchanged) && unchanged==p,"truncated profile rejection is transactional");}
+    require(!decode(encoded+"00",decoded),"profile rejects trailing bytes");
+    auto bad=encoded;bad[0]='Z';require(!decode(bad,decoded),"invalid hex rejected");
+    p.potions[4]=101;require(encode(p).empty(),"threshold cannot exceed 100 percent");p.potions[4]=75;
+    p.skills[0].push_back({32,4000});require(encode(p).empty(),"native skill list bound enforced");p.skills[0].pop_back();
+    auto other=p;other.hunt[0]=2;require(category_equal(p,other,0) && category_equal(p,other,1) && !category_equal(p,other,2),"category confirmation isolates hunting changes");
+    require(next_category(p,other,0)==2 && next_category(p,p,0)==3,"unchanged categories skip native saves");
+    auto one=other;one.mask=4;require(next_category(p,one,0)==2,"category mask isolates hunting save");
+    std::array<std::uint8_t,5> reply{1,2,1,0,0};auto parsed=parse_reply(reply);
+    require(parsed && parsed->save && parsed->category==2 && parsed->result==1,"native save acknowledgement parsing");
+    for(unsigned n=0;n<4;++n) require(!parse_reply(std::span(reply).first(n)),"truncated macro acknowledgement rejected");
+    reply={0,1,1,0,1};require(parse_reply(reply) && !parse_reply(reply)->save,"on/off reply distinct from settings confirmation");
+    require(!parse_reply(std::span(reply).first(4)),"successful toggle reply requires enabled byte");
+    reply[1]=3;require(!parse_reply(reply),"unknown macro category rejected");reply[1]=1;reply[4]=2;require(!parse_reply(reply),"invalid macro toggle state rejected");
+    reply={1,0,2,0,0};require(parse_reply(reply) && parse_reply(reply)->result!=1,"server rejection cannot count as confirmed save");
+    auto saved=ext_client::core::config::data().macro_tools;
+    auto& cfg=ext_client::core::config::data().macro_tools;strcpy_s(cfg.profiles[0].name,"Grinding");strcpy_s(cfg.profiles[0].character,"Test character");strcpy_s(cfg.profiles[0].settings,encoded.c_str());cfg.last_page=4;
+    ext_client::core::config::mark_dirty();require(ext_client::core::config::save(),"macro profiles save");cfg={};
+    require(ext_client::core::config::load() && decode(cfg.profiles[0].settings,decoded) && decoded==p && cfg.last_page==4 && std::string(cfg.profiles[0].character)=="Test character","macro profiles and page persist");cfg=saved;
+    std::puts("PASS macro profiles: bounded serialization, malformed inputs, category confirmation and config persistence");
+  }
+}
+
 int main() {
   std::setvbuf(stdout, nullptr, _IONBF, 0);
   try {
@@ -1140,6 +2585,42 @@ int main() {
     check_item_icon_rendering();
     std::puts("13. check_native_architecture");
     check_native_architecture();
+    std::puts("14. check_exception_diagnostics");
+    check_exception_diagnostics();
+    std::puts("15. check_display_utilities");
+    check_display_utilities();
+    std::puts("16. check_location_history");
+    check_location_history();
+    std::puts("17. check_skill_grid");
+    check_skill_grid();
+    std::puts("18. check_object_probe");
+    check_object_probe();
+    std::puts("19. check_work_budget");
+    check_work_budget();
+    std::puts("20. check_native_ui_abi");
+    check_native_ui_abi();
+    std::puts("21. check_native_ui_commands");
+    check_native_ui_commands();
+    std::puts("22. check_cif_resources");
+    check_cif_resources();
+    std::puts("23. check_native_ui_font");
+    check_native_ui_font();
+    std::puts("24. check_com_ownership");
+    check_com_ownership();
+    std::puts("25. check_packet_sessions");
+    check_packet_sessions();
+    std::puts("26. check_target_hud_layout");
+    check_target_hud_layout();
+    std::puts("27. check_inventory_search");
+    check_inventory_search();
+    std::puts("28. check_inventory_order");
+    check_inventory_order();
+    std::puts("29. check_inventory_utilities");
+    check_inventory_utilities();
+    std::puts("30. check_macro_profiles");
+    check_macro_profiles();
+    std::puts("31. check_map_navigation");
+    check_map_navigation();
     std::puts("ALL CHECKS PASSED!");
     return 0;
   } catch (const std::exception &error) {

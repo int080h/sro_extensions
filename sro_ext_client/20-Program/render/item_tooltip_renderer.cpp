@@ -1,4 +1,5 @@
 #include "pch.hpp"
+#include "render/tooltip_style.hpp"
 #include "render/item_tooltip_renderer.hpp"
 #include "render/item_icon_renderer.hpp"
 #include "sdk/ui/cui_string_manager.hpp"
@@ -210,7 +211,6 @@ namespace ext_client::render {
 
             if (!is_first_word) {
               if (current_x + space_width + word_sz.x > wrap_width) {
-                ImGui::NewLine();
                 current_x = 0.0f;
                 is_first_word = true;
               } else {
@@ -233,15 +233,7 @@ namespace ext_client::render {
   } // namespace
 
   auto render_item_tooltip_from_data(const sdk::game::item_tooltip_data& d) -> void {
-    // Exact Silkroad native tooltip style: compact padding, sharp rounding, subtle dark navy backdrop
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 6.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f, 2.5f));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 2.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, IM_COL32(11, 16, 25, 230));
-    ImGui::PushStyleColor(ImGuiCol_Border, IM_COL32(45, 65, 95, 215));
-
-    ImGui::BeginTooltip();
+    begin_detail_tooltip();
 
     // 1. Title Header & Opt Level (sub_75DFE0 / sub_74D1C0)
     const bool is_sox = !d.subtitle.empty() || d.is_sox;
@@ -290,7 +282,7 @@ namespace ext_client::render {
 
     // 2B. Description (sub_74CE80) - with full HTML/XML tag rendering (colors, bold, <br>, entities)
     if (!d.description.empty()) {
-      render_markup_text(d.description, ImGui::GetFontSize() * 26.0f);
+      render_markup_text(d.description, std::min(400.0f, ImGui::GetIO().DisplaySize.x - 48));
       ImGui::Spacing();
     }
 
@@ -491,9 +483,7 @@ namespace ext_client::render {
       ImGui::TextColored(ImVec4(0.92f, 0.92f, 0.95f, 1.0f), "%s %u", label.c_str(), d.stack_count);
     }
 
-    ImGui::EndTooltip();
-    ImGui::PopStyleColor(2);
-    ImGui::PopStyleVar(4);
+    end_detail_tooltip();
   }
 
   auto render_item_tooltip(const cso_item* item) -> void {

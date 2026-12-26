@@ -1,16 +1,13 @@
 #include "pch.hpp"
 #include "utils/log.hpp"
 #include <cstdarg>
-#include <deque>
 
 namespace ext_client::utils {
   namespace {
     std::mutex g_mutex;
     std::mutex g_io_mutex;
-    std::deque<std::string> g_pending;
     FILE *g_file = nullptr;
     bool g_accepting = false;
-    std::size_t g_dropped = 0;
   } // namespace
   auto log_init() -> void {
     std::lock_guard lock(g_mutex);

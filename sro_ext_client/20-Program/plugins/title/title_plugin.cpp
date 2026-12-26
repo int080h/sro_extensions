@@ -14,6 +14,7 @@ auto initialize() -> void {
 
   ADD_EVENT(EVENT_ON_MENU, handle_menu);
   ADD_EVENT(EVENT_ON_TICK, handle_tick);
+  ADD_EVENT(EVENT_ON_PACKET, handle_packet);
 }
 
 PLUGIN_INIT(initialize);

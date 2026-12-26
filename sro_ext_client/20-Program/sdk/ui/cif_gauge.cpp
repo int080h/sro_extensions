@@ -5,15 +5,16 @@
 #include "utils/offsets.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 auto cif_gauge::get_current_ratio() const -> float {
-  const float ratio = ext_client::off::field_at<float>(this, 0x398);
-  return std::clamp(ratio, 0.0f, 1.0f);
+  const float ratio = ext_client::off::field_at<float>(this, 0x394);
+  return std::isfinite(ratio) ? std::clamp(ratio, 0.0f, 1.0f) : 0.0f;
 }
 
 auto cif_gauge::get_target_ratio() const -> float {
-  const float ratio = ext_client::off::field_at<float>(this, 0x39C);
-  return std::clamp(ratio, 0.0f, 1.0f);
+  const float ratio = ext_client::off::field_at<float>(this, 0x398);
+  return std::isfinite(ratio) ? std::clamp(ratio, 0.0f, 1.0f) : 0.0f;
 }
 
 auto cif_gauge::get_speed() const -> float {

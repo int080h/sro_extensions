@@ -159,29 +159,13 @@ auto cg_interface::get_modal_wnd() const -> void* {
 #include "sdk/game/centity_manager.hpp"
 
 auto cg_interface::target_window() -> cif_target_window* {
-  if (!this || !ext_client::utils::memory::is_game_ptr(this)) return nullptr;
-
-  // 1. Check Player target window (offset +0x3B8 / sub_85D5F0)
-  auto* player_tw = ext_client::off::field_at<cif_target_window*>(this, 0x3B8);
-  if (player_tw && ext_client::utils::memory::is_game_ptr(player_tw) && player_tw->is_visible() && player_tw->target_slot_id() > 0) {
-    return player_tw;
-  }
-
-  // 2. Check Monster/NPC target window (offset +0x3BC / sub_85D600)
-  auto* monster_tw = ext_client::off::field_at<cif_target_window*>(this, 0x3BC);
-  if (monster_tw && ext_client::utils::memory::is_game_ptr(monster_tw) && monster_tw->is_visible() && monster_tw->target_slot_id() > 0) {
-    return monster_tw;
-  }
-
-  // Fallback to active sub_85D600 call
-  using get_target_window_fn = cif_target_window*(__thiscall*)(cg_interface*);
-  const auto fn = ext_client::off::as_fn<get_target_window_fn>(0x0085D600);
-  auto* tw = fn ? fn(this) : nullptr;
-  if (tw && ext_client::utils::memory::is_game_ptr(tw) && tw->is_visible()) {
-    return tw;
-  }
-
-  return nullptr;
+  if (!ext_client::utils::memory::is_game_ptr(this)) return nullptr;
+  // sub_868030 selects the target through CResIDManager child 0x10.
+  // +0x3B8/+0x3BC (sub_85D5F0/85D600) are floating gauge widgets.
+  auto* root = get_ui_child(0x10, true);
+  std::uint32_t table = 0;
+  return ext_client::utils::memory::safe_read(root, table) && table == cif_target_window::k_vtable_addr
+    ? reinterpret_cast<cif_target_window*>(root) : nullptr;
 }
 
 auto cg_interface::target_window() const -> const cif_target_window* {
@@ -202,4 +186,19 @@ auto cg_interface::target_entity() const -> ci_charactor* {
     }
   }
   return nullptr;
+}
+
+// 741930/884210 and 87E790: let the client own serialization and pending state.
+auto cg_interface::inventory_move_busy() -> bool {
+  std::uint8_t pending = 1; std::uint32_t blocked = 1;
+  return !ext_client::utils::memory::safe_read(reinterpret_cast<const std::uint8_t*>(0x01179D80), pending) ||
+         !ext_client::utils::memory::safe_read(reinterpret_cast<const std::uint32_t*>(0x01177408), blocked) || pending || blocked;
+}
+auto cg_interface::move_inventory_item(std::size_t source, std::size_t destination) -> bool {
+  if (source >= 96 || destination >= 96 || source == destination || !is_instance(this) ||
+      !is_ingame_hud_ready() || inventory_move_busy()) return false;
+  // The native return byte is destructor residue, not a send-success indicator.
+  as_fn<void(__thiscall*)(cg_interface*, int, unsigned, unsigned, unsigned, int, unsigned short)>(0x0087E790)(
+    this, 70, static_cast<unsigned>(source), 70, static_cast<unsigned>(destination), -1, 0);
+  return true;
 }

@@ -326,7 +326,7 @@ namespace ext_client::core::hooks::client_hooks {
       ext_client::utils::hook_call_scope active_call;
       log_msg("[client_hooks] show_facebook_guide (self=%p show=%d)", self, static_cast<int>(show));
       if (ext_client::core::plugin::plugin_manager::get().is_plugin_enabled("hud_customizer")) {
-        if (ext_client::core::config::data().interface_hide.hide_facebook && show != 0) {
+        if (ext_client::core::config::runtime()->interface_hide.hide_facebook && show != 0) {
           return g_show_facebook_guide.call_original(self, edx, 0);
         }
       }
@@ -337,7 +337,7 @@ namespace ext_client::core::hooks::client_hooks {
       ext_client::utils::hook_call_scope active_call;
       log_msg("[client_hooks] show_magic_lamp_guide (self=%p show=%d)", self, static_cast<int>(show));
       if (ext_client::core::plugin::plugin_manager::get().is_plugin_enabled("hud_customizer")) {
-        if (ext_client::core::config::data().interface_hide.hide_magic_lamp && show != 0) {
+        if (ext_client::core::config::runtime()->interface_hide.hide_magic_lamp && show != 0) {
           return g_show_magic_lamp_guide.call_original(self, edx, 0);
         }
       }
@@ -348,7 +348,7 @@ namespace ext_client::core::hooks::client_hooks {
       ext_client::utils::hook_call_scope active_call;
       log_msg("[client_hooks] show_daily_login_guide (self=%p show=%d)", self, static_cast<int>(show));
       if (ext_client::core::plugin::plugin_manager::get().is_plugin_enabled("hud_customizer")) {
-        if (ext_client::core::config::data().interface_hide.hide_daily_login && show != 0) {
+        if (ext_client::core::config::runtime()->interface_hide.hide_daily_login && show != 0) {
           return g_show_daily_login_guide.call_original(self, edx, 0);
         }
       }
@@ -359,7 +359,7 @@ namespace ext_client::core::hooks::client_hooks {
       ext_client::utils::hook_call_scope active_call;
       log_msg("[client_hooks] show_web_item_alarm_guide (self=%p show=%d)", self, static_cast<int>(show));
       if (ext_client::core::plugin::plugin_manager::get().is_plugin_enabled("hud_customizer")) {
-        if (ext_client::core::config::data().interface_hide.hide_web_item_alarm && show != 0) {
+        if (ext_client::core::config::runtime()->interface_hide.hide_web_item_alarm && show != 0) {
           return g_show_web_item_alarm_guide.call_original(self, edx, 0);
         }
       }
@@ -370,7 +370,7 @@ namespace ext_client::core::hooks::client_hooks {
       ext_client::utils::hook_call_scope active_call;
       log_msg("[client_hooks] show_macro_guide (self=%p show=%d)", self, static_cast<int>(show));
       if (ext_client::core::plugin::plugin_manager::get().is_plugin_enabled("hud_customizer")) {
-        if (ext_client::core::config::data().interface_hide.hide_macro_guide && show != 0) {
+        if (ext_client::core::config::runtime()->interface_hide.hide_macro_guide && show != 0) {
           return g_show_macro_guide.call_original(self, edx, 0);
         }
       }

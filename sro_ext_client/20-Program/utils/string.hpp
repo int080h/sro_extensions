@@ -2,8 +2,29 @@
 
 #include <string>
 #include <string_view>
+#include <charconv>
+#include <limits>
+#include <type_traits>
 
 namespace ext_client::utils::string {
+
+  // Locale-independent grouping, including signed minimum values. Construct
+  // once in order rather than repeatedly inserting into the middle of a string.
+  template<class T>
+  auto format_thousands(T value) -> std::string {
+    static_assert(std::is_integral_v<T> && !std::is_same_v<T, bool>);
+    char digits[std::numeric_limits<T>::digits10 + 4];
+    const auto end = std::to_chars(digits, digits + sizeof(digits), value).ptr;
+    const auto count = static_cast<std::size_t>(end - digits);
+    const std::size_t sign = digits[0] == '-' ? 1 : 0;
+    std::string result;
+    result.reserve(count + (count - sign - 1) / 3);
+    for (std::size_t i = 0; i < count; ++i) {
+      if (i > sign && (count-i) % 3 == 0) result.push_back(',');
+      result.push_back(digits[i]);
+    }
+    return result;
+  }
 
   // Convert wide string to UTF-8 std::string using modern C++ types
   auto to_utf8(std::wstring_view src) -> std::string;

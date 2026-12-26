@@ -61,6 +61,10 @@ public:
   auto show_web_item_alarm_guide(bool show) -> unsigned int;
   auto show_macro_guide(bool show) -> unsigned int;
 
+  // Native bag-to-bag dispatcher 87E790. Indices exclude the 13 equipment slots.
+  static auto inventory_move_busy() -> bool;
+  auto move_inventory_item(std::size_t source, std::size_t destination) -> bool;
+
   // 5. Target Window & Selection (Reversed from native engine)
   [[nodiscard]] auto target_window() -> cif_target_window*;
   [[nodiscard]] auto target_window() const -> const cif_target_window*;

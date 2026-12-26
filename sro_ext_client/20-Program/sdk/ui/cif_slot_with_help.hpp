@@ -167,6 +167,12 @@ public:
   static constexpr std::uint32_t k_vtable_textboard  = 0x00FF79F4;
   static constexpr std::size_t   k_class_size        = 0x06F8;
 
+  // Native ghost icon effect: equipment's duplicated weapon in the shield
+  // slot uses 741940; 760AC0 draws int_effect.ddj when +0x6E4 is nonzero.
+  // These presentation-only operations do not change item or input ownership.
+  auto ghost_effect() const -> std::uint32_t;
+  auto set_ghost_effect(std::uint32_t value) -> void;
+
   // Static tooltip extraction methods mirroring the native type dispatcher sub_76C0E0
   static auto extract_tooltip_data(const cso_item* item) -> ext_client::sdk::ui::item_tooltip_data {
     return ext_client::sdk::ui::extract_tooltip_data(item);

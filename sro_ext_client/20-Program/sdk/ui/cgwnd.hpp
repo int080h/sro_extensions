@@ -68,7 +68,9 @@ public:
   auto destroy() -> void;
 
   // 5. Child Iteration & Walking
-  auto for_each_child(child_visitor_fn visit, void* ctx) -> void;
+  // Deferred validation is for diagnostic collectors only; each queued pointer
+  // must be checked before it is read. Other callers retain eager validation.
+  auto for_each_child(child_visitor_fn visit, void* ctx, bool validate_children = true) -> void;
   auto walk_each(int max_depth, child_visitor_fn visit, void* ctx) -> void;
 
   // 6. Static Queries & Manipulators

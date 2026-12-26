@@ -14,6 +14,13 @@
 using ext_client::utils::log_msg;
 
 namespace ext_client::plugins::version_check {
+namespace {
+  using load_surface_fn = HRESULT(WINAPI*)(
+    LPDIRECT3DSURFACE9, const PALETTEENTRY*, const RECT*, LPDIRECT3DSURFACE9, const PALETTEENTRY*, const RECT*, DWORD, D3DCOLOR);
+  load_surface_fn g_load_surface = nullptr;
+  HMODULE g_owned_d3dx = nullptr;
+  bool g_tried_d3dx = false;
+}
 
 auto ensure_gdiplus_initialized() -> void {
   if (!g_version_check_gdiplus_token) {
@@ -83,33 +90,28 @@ auto convert_banner_texture_to_bitmap(cif_static* frame) -> Gdiplus::Bitmap* {
   }
 
   com_ptr<IDirect3DDevice9> device;
-  HRESULT hr = texture->GetDevice(&device);
+  HRESULT hr = texture->GetDevice(device.put());
   if (FAILED(hr) || !device) {
     return nullptr;
   }
 
   com_ptr<IDirect3DSurface9> src_surface;
-  hr = texture->GetSurfaceLevel(0, &src_surface);
+  hr = texture->GetSurfaceLevel(0, src_surface.put());
   if (FAILED(hr) || !src_surface) {
     return nullptr;
   }
 
   D3DSURFACE_DESC desc{};
-  src_surface->GetDesc(&desc);
+  if (FAILED(src_surface->GetDesc(&desc))) return nullptr;
 
   com_ptr<IDirect3DSurface9> dest_surface;
-  hr = device->CreateOffscreenPlainSurface(desc.Width, desc.Height, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &dest_surface, nullptr);
+  hr = device->CreateOffscreenPlainSurface(desc.Width, desc.Height, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, dest_surface.put(), nullptr);
   if (FAILED(hr) || !dest_surface) {
     return nullptr;
   }
 
-  using d3dx_load_surface_from_surface_fn = HRESULT(WINAPI*)(
-    LPDIRECT3DSURFACE9, const PALETTEENTRY*, const RECT*, LPDIRECT3DSURFACE9, const PALETTEENTRY*, const RECT*, DWORD, D3DCOLOR);
-
-  static d3dx_load_surface_from_surface_fn load_surface_fn = nullptr;
-  static bool tried_load = false;
-  if (!tried_load) {
-    tried_load = true;
+  if (!g_tried_d3dx) {
+    g_tried_d3dx = true;
     const char* dlls[] = {
       "d3dx9_43.dll",
       "d3dx9_42.dll",
@@ -134,24 +136,27 @@ auto convert_banner_texture_to_bitmap(cif_static* frame) -> Gdiplus::Bitmap* {
     };
     for (const char* dll : dlls) {
       HMODULE mod = GetModuleHandleA(dll);
+      const bool owned = !mod;
       if (!mod) {
         mod = LoadLibraryA(dll);
       }
       if (!mod) {
         continue;
       }
-      load_surface_fn = reinterpret_cast<d3dx_load_surface_from_surface_fn>(GetProcAddress(mod, "D3DXLoadSurfaceFromSurface"));
-      if (load_surface_fn) {
+      g_load_surface = reinterpret_cast<load_surface_fn>(GetProcAddress(mod, "D3DXLoadSurfaceFromSurface"));
+      if (g_load_surface) {
+        if (owned) g_owned_d3dx = mod;
         break;
       }
+      if (owned) FreeLibrary(mod);
     }
   }
 
-  if (!load_surface_fn) {
+  if (!g_load_surface) {
     return nullptr;
   }
 
-  hr = load_surface_fn(dest_surface, nullptr, nullptr, src_surface, nullptr, nullptr, 1, 0);
+  hr = g_load_surface(dest_surface, nullptr, nullptr, src_surface, nullptr, nullptr, 1, 0);
   if (FAILED(hr)) {
     return nullptr;
   }
@@ -171,7 +176,8 @@ auto convert_banner_texture_to_bitmap(cif_static* frame) -> Gdiplus::Bitmap* {
         auto* src = reinterpret_cast<const std::uint8_t*>(locked_rect.pBits);
         auto* dst = reinterpret_cast<std::uint8_t*>(bmp_data.Scan0);
         for (UINT y = 0; y < desc.Height; ++y) {
-          std::memcpy(dst + y * bmp_data.Stride, src + y * locked_rect.Pitch, desc.Width * 4);
+          std::memcpy(dst + static_cast<std::ptrdiff_t>(y) * bmp_data.Stride,
+                      src + static_cast<std::ptrdiff_t>(y) * locked_rect.Pitch, desc.Width * 4);
         }
       }
       bmp->UnlockBits(&bmp_data);
@@ -194,6 +200,16 @@ auto shutdown_gdiplus() -> void {
   if (g_version_check_gdiplus_token) {
     Gdiplus::GdiplusShutdown(g_version_check_gdiplus_token);
     g_version_check_gdiplus_token = 0;
+  }
+}
+
+auto shutdown_assets() -> void {
+  shutdown_gdiplus();
+  g_load_surface = nullptr;
+  g_tried_d3dx = false;
+  if (g_owned_d3dx) {
+    FreeLibrary(g_owned_d3dx);
+    g_owned_d3dx = nullptr;
   }
 }
 } // namespace ext_client::plugins::version_check

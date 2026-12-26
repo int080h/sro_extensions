@@ -1,0 +1,14 @@
+bin/
+obj/
+output/
+artifacts/
+config/local/
+data/migration/
+logs/
+backups/
+# Live configuration may contain downstream server database credentials.
+appsettings.json
+certification.json
+certification.tables.json
+*.lock
+*.tmp

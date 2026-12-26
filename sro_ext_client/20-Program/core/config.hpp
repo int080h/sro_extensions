@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 #include "utils/vectorf.hpp"
 
@@ -61,6 +62,10 @@ namespace ext_client::core::config {
       char exe_version_fmt[128] = "Client Exe Version %.3f";
       std::uint32_t version_label_color = 0xFFFFFFFF;
       int version_label_ellipsis_width = 80;
+
+      // Located-in flag auto sync: once the server list is loaded,
+      // sets the orb and kindred flag widgets (sub_970160).
+      bool locate_flag_auto_refresh = true;
     } title;
 
     // =========================================================================
@@ -163,12 +168,28 @@ namespace ext_client::core::config {
     // =========================================================================
     // 8. HUD Target Window HP Overlay & Enhancements Settings
     // =========================================================================
+    struct inventory_search_t {
+      bool enabled = true;
+      bool show_supply_tracker = true;
+      bool tools_collapsed = false;
+      int last_tools_page = 1; // 0: none, 1: Search, 2: Sort, 3: Supplies
+      int tracker_x = -1, tracker_y = -1;
+      struct supply_t { std::uint32_t ref = 0; int minimum = 50; };
+      static constexpr std::size_t max_supplies = 6;
+      std::array<supply_t, max_supplies> supplies{};
+    } inventory_search;
+
+    struct macro_tools_t {
+      bool enabled = true, show_window = false, show_status = false, show_area = false;
+      int window_x = 120, window_y = 80, status_x = 20, status_y = 180, last_page = 0;
+      struct profile_t { char name[48]{}, character[96]{}, settings[1200]{}; };
+      std::array<profile_t, 4> profiles{};
+    } macro_tools;
+
     struct target_window_t {
       bool enabled = true;
       bool show_hp_percent = true;
       bool show_distance = true;
-      bool show_tot = true;
-      bool show_target_details = true;
       bool show_equipment_inspector = false;
     } target_window;
 
